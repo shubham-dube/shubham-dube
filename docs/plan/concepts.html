@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>dubey.app: four original concepts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&display=swap">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body{overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.mono{font:500 11px/1.5 'IBM Plex Mono',monospace;letter-spacing:.08em;text-transform:uppercase}
+.pad{padding-left:clamp(20px,4vw,64px);padding-right:clamp(20px,4vw,64px)}
+.dir{display:none}.dir.on{display:block}
+canvas{display:block}
+
+/* Review switcher (not part of any design) */
+.review{position:fixed;inset:auto 0 16px;z-index:100;display:flex;justify-content:center;pointer-events:none}
+.review nav{pointer-events:auto;display:flex;gap:4px;padding:5px;border-radius:999px;background:rgba(22,22,24,.8);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border:1px solid rgba(255,255,255,.12);box-shadow:0 10px 40px rgba(0,0,0,.25);font:500 13px/1 system-ui,sans-serif}
+.review button{padding:10px 15px;border-radius:999px;color:rgba(255,255,255,.62);transition:background .25s,color .25s;white-space:nowrap}
+.review button[aria-selected=true]{background:#fff;color:#000}
+.review small{font:500 10px/1 'IBM Plex Mono',monospace;opacity:.55;margin-right:6px}
+
+/* Shared concept notes */
+.notes{display:grid;grid-template-columns:repeat(4,1fr);gap:28px;padding-top:90px;padding-bottom:150px}
+.notes h4{margin-bottom:14px}
+.notes p,.notes li{font-size:15px;line-height:1.6}
+.notes ul{list-style:none;display:grid;gap:8px}
+.sw{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.sw i{width:54px;height:54px;border-radius:10px;border:1px solid rgba(128,128,128,.25)}
+
+/* ═══════════════ 1 · RELIEF ═══════════════ */
+.relief{--bg:#DAD4C9;--ink:#2B2925;--ink-2:#6B665D;--line:rgba(43,41,37,.18);--sx:-.6;--sy:.6;
+  background:var(--bg);color:var(--ink);font-family:'Cormorant Garamond',serif;transition:background .8s,color .8s}
+.relief.night{--bg:#1F2124;--ink:#E2DDD3;--ink-2:#8D887F;--line:rgba(226,221,211,.16)}
+.r-stage{position:relative;height:100svh;min-height:620px;overflow:hidden}
+.r-stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.r-nav{position:absolute;inset:0 0 auto;z-index:2;display:flex;justify-content:space-between;align-items:center;padding-top:30px;font:500 17px/1 'Cormorant Garamond',serif}
+.r-nav ul{display:flex;gap:34px;list-style:none}
+.r-nav a{color:var(--ink);transition:opacity .3s}.r-nav a:hover{opacity:.6}
+.r-mark{font:600 13px/1 'IBM Plex Mono',monospace;letter-spacing:.3em}
+.r-foot{position:absolute;inset:auto 0 0;z-index:2;display:grid;grid-template-columns:1fr auto;align-items:end;gap:40px;padding-bottom:clamp(30px,6vh,64px)}
+.r-lede{max-width:520px;font-size:clamp(19px,1.6vw,23px);line-height:1.45;color:var(--ink)}
+.r-links{display:flex;gap:26px;margin-top:20px;font:500 12px/1 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase}
+.r-links a{padding-bottom:6px;border-bottom:1px solid var(--line)}
+.r-sun{display:grid;gap:10px;justify-items:end;color:var(--ink-2)}
+.r-sun input{width:240px;accent-color:var(--ink)}
+.r-sec{padding-top:110px}
+.r-sec h2{font:400 clamp(36px,4.4vw,64px)/1 'Cormorant Garamond',serif;letter-spacing:-.01em;margin:16px 0 50px}
+.r-plaques{display:grid;grid-template-columns:repeat(2,1fr);gap:26px}
+.r-plaque{padding:34px;border-radius:4px;background:var(--bg);transition:transform .6s cubic-bezier(.16,1,.3,1),box-shadow .8s;
+  box-shadow:calc(var(--sx)*-10px) calc(var(--sy)*10px) 24px rgba(0,0,0,.16),calc(var(--sx)*3px) calc(var(--sy)*-3px) 6px rgba(255,255,255,.35) inset,calc(var(--sx)*-3px) calc(var(--sy)*3px) 6px rgba(0,0,0,.08) inset}
+.relief.night .r-plaque{box-shadow:calc(var(--sx)*-10px) calc(var(--sy)*10px) 24px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.04) inset}
+.r-plaque:hover{transform:translateY(-3px)}
+.r-plaque h3{font:500 34px/1 'Cormorant Garamond',serif;margin:16px 0 12px;color:transparent;
+  text-shadow:calc(var(--sx)*1px) calc(var(--sy)*-1px) 0 rgba(255,255,255,.55),calc(var(--sx)*-1px) calc(var(--sy)*1px) 1px rgba(0,0,0,.35),0 0 0 var(--ink)}
+.relief.night .r-plaque h3{text-shadow:0 0 0 var(--ink)}
+.r-plaque p{font-size:19px;line-height:1.45;color:var(--ink-2)}
+.relief .notes{color:var(--ink-2)}.relief .notes h4{color:var(--ink)}
+
+/* ═══════════════ 2 · LOOM ═══════════════ */
+.loom{--paper:#F4EEE3;--ink:#1F2340;--ink-2:#5C5A63;--indigo:#1F2E6B;--madder:#A8402E;--turmeric:#D49B1E;--line:rgba(31,35,64,.16);
+  background:var(--paper);color:var(--ink);font-family:Fraunces,serif}
+.l-stage{position:relative;min-height:100svh;display:grid;grid-template-rows:auto 1fr}
+.l-nav{display:flex;justify-content:space-between;align-items:center;padding-top:26px;padding-bottom:22px;font:400 16px/1 Fraunces,serif}
+.l-nav ul{display:flex;gap:30px;list-style:none}
+.l-nav .brand{font:500 18px/1 Fraunces,serif;font-style:italic}
+.l-cloth{position:relative}
+.l-cloth canvas{width:100%;height:100%;position:absolute;inset:0}
+.l-tag{position:absolute;right:clamp(20px,4vw,64px);bottom:clamp(90px,14vh,140px);z-index:2;width:min(380px,86vw);background:#FBF8F2;padding:26px 26px 22px;
+  outline:1px dashed rgba(31,35,64,.35);outline-offset:-8px;box-shadow:0 18px 40px rgba(31,35,64,.16);transform:rotate(-1.2deg)}
+.l-tag p{font-size:17px;line-height:1.5;margin:10px 0 16px}
+.l-tag .links{display:flex;gap:18px;font:500 11px/1 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--madder)}
+.l-sec{padding-top:110px}
+.l-sec h2{font:300 clamp(36px,4.4vw,64px)/1.02 Fraunces,serif;letter-spacing:-.02em;margin:16px 0 46px}
+.l-sec h2 em{color:var(--indigo)}
+.l-row{display:grid;grid-template-columns:60px 1fr 1fr auto;gap:24px;align-items:baseline;padding:26px 0;position:relative}
+.l-row::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;
+  background:repeating-linear-gradient(90deg,var(--ink) 0 7px,transparent 7px 12px);opacity:.18;transition:opacity .4s}
+.l-row:hover::after{opacity:1;background:repeating-linear-gradient(90deg,var(--madder) 0 7px,transparent 7px 12px);animation:stitch .8s linear infinite}
+@keyframes stitch{to{background-position:24px 0}}
+.l-row h3{font:400 30px/1 Fraunces,serif;letter-spacing:-.01em}
+.l-row p{color:var(--ink-2);font-size:16px;line-height:1.5}
+.loom .notes{color:var(--ink-2)}.loom .notes h4{color:var(--ink)}
+
+/* ═══════════════ 3 · CYANOTYPE ═══════════════ */
+.cyano{--paper:#F1EEE5;--blue:#0E2F73;--blue-2:#2C4E96;--ink:#0E1C3F;--ink-2:#5C6378;--line:rgba(14,47,115,.18);
+  background:var(--paper);color:var(--ink);font-family:Newsreader,serif}
+.c-nav{display:flex;justify-content:space-between;align-items:center;padding-top:26px;padding-bottom:22px;font:400 17px/1 Newsreader,serif}
+.c-nav ul{display:flex;gap:30px;list-style:none}
+.c-print{position:relative;height:min(74svh,760px);min-height:440px}
+.c-print canvas{position:absolute;inset:0;width:100%;height:100%;box-shadow:0 1px 0 rgba(0,0,0,.04),0 30px 60px -30px rgba(14,28,63,.25)}
+.c-cap{display:grid;grid-template-columns:1fr 1fr;gap:40px;padding-top:22px;padding-bottom:40px}
+.c-cap p{font-size:19px;line-height:1.5;max-width:520px}
+.c-cap .r{justify-self:end;text-align:right;color:var(--ink-2)}
+.c-links{display:flex;gap:22px;margin-top:14px;font:500 11px/1 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--blue)}
+.c-sec{padding-top:100px}
+.c-sec h2{font:300 clamp(36px,4.4vw,64px)/1.02 Newsreader,serif;font-style:italic;margin:16px 0 46px}
+.c-plates{display:grid;grid-template-columns:repeat(4,1fr);gap:22px}
+.c-plate figure{aspect-ratio:4/5;position:relative;overflow:hidden;background:#E9EEF4}
+.c-plate figure::before{content:"";position:absolute;inset:0;background:var(--blue);opacity:0;transition:opacity 2.4s cubic-bezier(.2,.7,.2,1)}
+.c-plate.dev figure::before{opacity:1}
+.c-plate figure span{position:absolute;inset:auto 16px 16px;font:400 italic 26px/1 Newsreader,serif;color:#F1EEE5;opacity:.05;transition:opacity 2.4s}
+.c-plate.dev figure span{opacity:1}
+.c-plate figure svg{position:absolute;inset:0;width:100%;height:100%;opacity:.0;transition:opacity 2.4s .3s}
+.c-plate.dev figure svg{opacity:.9}
+.c-plate figcaption{padding-top:12px;font-size:16px;line-height:1.4}
+.c-plate figcaption small{display:block;color:var(--ink-2);font-size:14px}
+.cyano .notes{color:var(--ink-2)}.cyano .notes h4{color:var(--ink)}
+
+/* ═══════════════ 4 · PIN FIELD ═══════════════ */
+.pins{--bg:#0A0A0B;--fg:#ECE9E3;--fg-2:#8B8880;--line:rgba(236,233,227,.1);--amber:#FFB65C;
+  background:var(--bg);color:var(--fg);font-family:Satoshi,sans-serif}
+.p-stage{position:relative;height:100svh;min-height:620px;overflow:hidden;touch-action:pan-y}
+.p-stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.p-nav{position:absolute;inset:0 0 auto;z-index:2;display:flex;justify-content:space-between;align-items:center;padding-top:26px;font-size:14px;color:var(--fg-2);
+  background:linear-gradient(var(--bg) 30%,transparent);padding-bottom:30px;pointer-events:none}
+.p-nav *{pointer-events:auto}
+.p-nav ul{display:flex;gap:30px;list-style:none}
+.p-nav .brand{color:var(--fg);font-weight:500}
+.p-foot{position:absolute;inset:auto 0 0;z-index:2;display:flex;justify-content:space-between;align-items:end;gap:30px;padding-bottom:clamp(30px,6vh,60px);padding-top:80px;
+  background:linear-gradient(transparent,var(--bg) 55%);pointer-events:none}
+.p-foot *{pointer-events:auto}
+.p-foot p{max-width:500px;font-size:18px;line-height:1.55;color:var(--fg-2)}
+.p-foot p b{color:var(--fg);font-weight:500}
+.p-hint{color:var(--fg-2);display:flex;align-items:center;gap:10px}
+.p-hint i{width:6px;height:6px;border-radius:50%;background:var(--amber);box-shadow:0 0 10px var(--amber)}
+.p-sec{padding-top:110px}
+.p-sec h2{font:500 clamp(34px,4vw,56px)/1.04 Satoshi,sans-serif;letter-spacing:-.035em;margin:16px 0 46px}
+.p-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.p-card{position:relative;padding:24px;min-height:240px;border-radius:14px;background:#111113;border:1px solid var(--line);display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+.p-card::before{content:"";position:absolute;inset:0;background-image:radial-gradient(circle,rgba(236,233,227,.16) 1.4px,transparent 1.6px);background-size:11px 11px;
+  mask-image:radial-gradient(240px circle at var(--mx,50%) var(--my,120%),#000,transparent);-webkit-mask-image:radial-gradient(240px circle at var(--mx,50%) var(--my,120%),#000,transparent);opacity:0;transition:opacity .4s}
+.p-card:hover::before{opacity:1}
+.p-card h3{font:500 24px/1.1 Satoshi,sans-serif;letter-spacing:-.02em;position:relative}
+.p-card p{color:var(--fg-2);font-size:15px;line-height:1.5;position:relative}
+.pins .notes{color:var(--fg-2)}.pins .notes h4{color:var(--fg)}
+
+@media (max-width:900px){
+  .r-nav ul,.l-nav ul,.c-nav ul,.p-nav ul{display:none}
+  .r-foot{grid-template-columns:1fr}.r-sun{justify-items:start}
+  .r-plaques,.c-cap{grid-template-columns:1fr}.c-cap .r{justify-self:start;text-align:left}
+  .c-plates,.p-cards{grid-template-columns:1fr 1fr}
+  .l-row{grid-template-columns:40px 1fr}.l-row p:last-child,.l-row .mono{display:none}
+  .notes{grid-template-columns:1fr}
+  .p-foot{flex-direction:column;align-items:flex-start}
+  .l-tag{bottom:70px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<div class="review"><nav role="tablist" aria-label="Concepts">
+  <button role="tab" aria-selected="true" data-go="relief"><small>1</small>Relief</button>
+  <button role="tab" aria-selected="false" data-go="loom"><small>2</small>Loom</button>
+  <button role="tab" aria-selected="false" data-go="cyano"><small>3</small>Cyanotype</button>
+  <button role="tab" aria-selected="false" data-go="pins"><small>4</small>Pin field</button>
+</nav></div>
+
+<!-- ═══════════════ 1 · RELIEF ═══════════════ -->
+<main class="dir relief on" id="relief">
+  <section class="r-stage">
+    <canvas aria-hidden="true"></canvas>
+    <h1 class="sr-only">Shubham Dubey, software engineer and founder</h1>
+    <header class="r-nav pad"><span class="r-mark">S·D</span><ul><li><a href="#">Work</a></li><li><a href="#">Experience</a></li><li><a href="#">About</a></li><li><a href="#">Contact</a></li></ul><a href="#">Résumé</a></header>
+    <div class="r-foot pad">
+      <div>
+        <p class="r-lede">I design and build products end to end: backend systems, mobile apps and applied AI. Co-founder of CrediTouch, and SDE Intern at COPIOUS.</p>
+        <div class="r-links"><a href="#">Selected work</a><a href="#">Get in touch</a></div>
+      </div>
+      <div class="r-sun"><span class="mono" data-sunread>…</span><input type="range" min="0" max="1439" step="1" aria-label="Hour of the day"><span class="mono">Drag to move the sun</span></div>
+    </div>
+  </section>
+  <section class="r-sec pad">
+    <span class="mono">Selected work</span>
+    <h2>Built, shipped, and still standing.</h2>
+    <div class="r-plaques">
+      <a class="r-plaque" href="#"><span class="mono">Fintech · 2026</span><h3>CrediTouch</h3><p>Accounts receivable automation for finance teams.</p></a>
+      <a class="r-plaque" href="#"><span class="mono">API product</span><h3>GSTVerify</h3><p>GST verification as an API for developers.</p></a>
+      <a class="r-plaque" href="#"><span class="mono">Mobile · AI</span><h3>Tripple Double</h3><p>Voice-driven live scoring for basketball.</p></a>
+      <a class="r-plaque" href="#"><span class="mono">Mobile · 2026</span><h3>Assetcop</h3><p>Asset lifecycle management for businesses.</p></a>
+    </div>
+  </section>
+  <section class="notes pad">
+    <div><h4 class="mono">The idea</h4><p>Your name is carved into a plaster wall, lit by the real sun over Raichur. Morning light rakes in from the east, evening from the west. At night the wall goes dark and the cursor becomes a lamp. The site never looks the same twice.</p></div>
+    <div><h4 class="mono">Signature</h4><ul><li>Real solar position, computed live for your location</li><li>Every shadow on the site, from cards to buttons, falls from that same sun</li><li>The cursor is a warm lamp</li></ul></div>
+    <div><h4 class="mono">Palette · type</h4><div class="sw"><i style="background:#DAD4C9"></i><i style="background:#2B2925"></i><i style="background:#1F2124"></i><i style="background:#E8B98A"></i></div><p>Cormorant Garamond · IBM Plex Mono</p></div>
+    <div><h4 class="mono">How it's built</h4><p>One WebGL shader lights a heightmap with real self-shadowing. It redraws only when the light moves. No 3D library.</p></div>
+  </section>
+</main>
+
+<!-- ═══════════════ 2 · LOOM ═══════════════ -->
+<main class="dir loom" id="loom">
+  <section class="l-stage">
+    <header class="l-nav pad"><span class="brand">Shubham Dubey</span><ul><li><a href="#">Work</a></li><li><a href="#">Experience</a></li><li><a href="#">About</a></li><li><a href="#">Contact</a></li></ul><a href="#">Résumé</a></header>
+    <div class="l-cloth">
+      <canvas aria-hidden="true"></canvas>
+      <h1 class="sr-only">Shubham Dubey, software engineer and founder</h1>
+      <aside class="l-tag">
+        <span class="mono" style="color:var(--madder)">Software engineer &amp; founder</span>
+        <p>I design and build products end to end: backend systems, mobile apps and applied AI. Co-founder of CrediTouch, SDE Intern at COPIOUS.</p>
+        <div class="links"><a href="#">Selected work</a><a href="#">Get in touch</a></div>
+      </aside>
+    </div>
+  </section>
+  <section class="l-sec pad">
+    <span class="mono" style="color:var(--madder)">Selected work</span>
+    <h2>Made <em>thread by thread.</em></h2>
+    <div>
+      <a class="l-row" href="#"><span class="mono">01</span><h3>CrediTouch</h3><p>Accounts receivable automation for finance teams.</p><span class="mono">Fintech</span></a>
+      <a class="l-row" href="#"><span class="mono">02</span><h3>GSTVerify</h3><p>GST verification as an API for developers.</p><span class="mono">API</span></a>
+      <a class="l-row" href="#"><span class="mono">03</span><h3>Tripple Double</h3><p>Voice-driven live scoring for basketball.</p><span class="mono">Mobile · AI</span></a>
+      <a class="l-row" href="#"><span class="mono">04</span><h3>Assetcop</h3><p>Asset lifecycle management for businesses.</p><span class="mono">Mobile</span></a>
+    </div>
+  </section>
+  <section class="notes pad">
+    <div><h4 class="mono">The idea</h4><p>Inspired by Indian handloom. In jamdani weaving, motifs are made with an extra thread floated over the cloth. Here your name is woven into the cloth that way, thread by thread. The cloth gives under your cursor, and the fringe moves.</p></div>
+    <div><h4 class="mono">Signature</h4><ul><li>A real weave structure, drawn cell by cell</li><li>The cloth gathers toward the cursor</li><li>Dividers are stitches that run on hover</li></ul></div>
+    <div><h4 class="mono">Palette · type</h4><div class="sw"><i style="background:#EDE4D3"></i><i style="background:#1F2E6B"></i><i style="background:#A8402E"></i><i style="background:#D49B1E"></i></div><p>Undyed cotton, indigo, madder and turmeric · Fraunces</p></div>
+    <div><h4 class="mono">How it's built</h4><p>The cloth is drawn once into a texture. A tiny shader moves it under the cursor and sways the fringe. Very light.</p></div>
+  </section>
+</main>
+
+<!-- ═══════════════ 3 · CYANOTYPE ═══════════════ -->
+<main class="dir cyano" id="cyano">
+  <header class="c-nav pad"><span>Shubham Dubey</span><ul><li><a href="#">Work</a></li><li><a href="#">Experience</a></li><li><a href="#">About</a></li><li><a href="#">Contact</a></li></ul><a href="#">Résumé</a></header>
+  <div class="pad"><div class="c-print"><canvas aria-hidden="true"></canvas></div></div>
+  <h1 class="sr-only">Shubham Dubey, software engineer and founder</h1>
+  <div class="c-cap pad">
+    <div><p>I design and build products end to end: backend systems, mobile apps and applied AI. Co-founder of CrediTouch, SDE Intern at COPIOUS.</p><div class="c-links"><a href="#">Selected work</a><a href="#">Get in touch</a></div></div>
+    <p class="r"><em>Plate I.</em> Move across the print. Your cursor is the light that develops it.</p>
+  </div>
+  <section class="c-sec pad">
+    <span class="mono" style="color:var(--blue)">Selected work</span>
+    <h2>Developed slowly, printed to last.</h2>
+    <div class="c-plates">
+      <a class="c-plate" href="#"><figure><svg viewBox="0 0 100 125" fill="none" stroke="#F1EEE5" stroke-width=".4"><circle cx="70" cy="30" r="18"/><circle cx="70" cy="30" r="11"/><path d="M10 95h80M10 100h60"/></svg><span>CrediTouch</span></figure><figcaption>Plate II<small>Accounts receivable automation</small></figcaption></a>
+      <a class="c-plate" href="#"><figure><svg viewBox="0 0 100 125" fill="none" stroke="#F1EEE5" stroke-width=".4"><path d="M15 20h70v40H15zM15 70h45v20H15z"/><path d="M65 80h20"/></svg><span>GSTVerify</span></figure><figcaption>Plate III<small>GST verification API</small></figcaption></a>
+      <a class="c-plate" href="#"><figure><svg viewBox="0 0 100 125" fill="none" stroke="#F1EEE5" stroke-width=".4"><path d="M10 60q10-30 20 0t20 0 20 0 20 0"/><path d="M10 70q10-14 20 0t20 0 20 0 20 0"/></svg><span>Tripple Double</span></figure><figcaption>Plate IV<small>Voice-driven live scoring</small></figcaption></a>
+      <a class="c-plate" href="#"><figure><svg viewBox="0 0 100 125" fill="none" stroke="#F1EEE5" stroke-width=".4"><rect x="30" y="20" width="40" height="40"/><rect x="36" y="26" width="10" height="10"/><rect x="54" y="26" width="10" height="10"/><rect x="36" y="44" width="10" height="10"/></svg><span>Assetcop</span></figure><figcaption>Plate V<small>Asset lifecycle management</small></figcaption></a>
+    </div>
+  </section>
+  <section class="notes pad">
+    <div><h4 class="mono">The idea</h4><p>A cyanotype is the 1840s sun-print: paper coated by hand, exposed to light, developed in Prussian blue. The whole site is printed this way. The hero develops under your cursor, and every image develops as it scrolls into view.</p></div>
+    <div><h4 class="mono">Signature</h4><ul><li>A hand-brushed print with ragged edges and grain</li><li>A fern photogram, after Anna Atkins, the first photographic book</li><li>Screenshots get the same blue-print treatment</li></ul></div>
+    <div><h4 class="mono">Palette · type</h4><div class="sw"><i style="background:#F1EEE5"></i><i style="background:#0E2F73"></i><i style="background:#2C4E96"></i><i style="background:#0E1C3F"></i></div><p>Newsreader · IBM Plex Mono</p></div>
+    <div><h4 class="mono">How it's built</h4><p>Canvas layers only (coating, exposure, negative), composited when the light moves. No WebGL needed.</p></div>
+  </section>
+</main>
+
+<!-- ═══════════════ 4 · PIN FIELD ═══════════════ -->
+<main class="dir pins" id="pins">
+  <section class="p-stage">
+    <canvas aria-hidden="true"></canvas>
+    <h1 class="sr-only">Shubham Dubey, software engineer and founder</h1>
+    <header class="p-nav pad"><span class="brand">Shubham Dubey</span><ul><li><a href="#">Work</a></li><li><a href="#">Experience</a></li><li><a href="#">About</a></li><li><a href="#">Contact</a></li></ul><a href="#">Résumé</a></header>
+    <div class="p-foot pad">
+      <p><b>Software engineer and founder.</b> I design and build products end to end: backend systems, mobile apps and applied AI. Co-founder of CrediTouch, SDE Intern at COPIOUS.</p>
+      <span class="p-hint mono"><i></i>Press and drag across the pins</span>
+    </div>
+  </section>
+  <section class="p-sec pad">
+    <span class="mono" style="color:var(--fg-2)">Selected work</span>
+    <h2>Things that left an impression.</h2>
+    <div class="p-cards">
+      <a class="p-card" href="#"><span class="mono" style="color:var(--fg-2)">Fintech</span><div><h3>CrediTouch</h3><p>Accounts receivable automation for finance teams.</p></div></a>
+      <a class="p-card" href="#"><span class="mono" style="color:var(--fg-2)">API</span><div><h3>GSTVerify</h3><p>GST verification as an API for developers.</p></div></a>
+      <a class="p-card" href="#"><span class="mono" style="color:var(--fg-2)">Mobile · AI</span><div><h3>Tripple Double</h3><p>Voice-driven live scoring for basketball.</p></div></a>
+      <a class="p-card" href="#"><span class="mono" style="color:var(--fg-2)">Mobile</span><div><h3>Assetcop</h3><p>Asset lifecycle management for businesses.</p></div></a>
+    </div>
+  </section>
+  <section class="notes pad">
+    <div><h4 class="mono">The idea</h4><p>A wall of thousands of polished steel pins, like the pin-art toy you press your hand into. Your name stands out of it in relief. The cursor presses the pins back, leaving an impression that slowly springs back.</p></div>
+    <div><h4 class="mono">Signature</h4><ul><li>Every pin is lit and shadowed in 3D</li><li>Hover presses lightly, a click presses deep</li><li>Cards show the pin grid under the cursor</li></ul></div>
+    <div><h4 class="mono">Palette · type</h4><div class="sw"><i style="background:#0A0A0B"></i><i style="background:#8F8D88"></i><i style="background:#ECE9E3"></i><i style="background:#FFB65C"></i></div><p>Obsidian, brushed steel, one amber light · Satoshi</p></div>
+    <div><h4 class="mono">How it's built</h4><p>Pin heights live in a tiny texture. One shader draws every pin with lighting. About 13k pins at 60 fps.</p></div>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fine = matchMedia('(pointer: fine)').matches;
+  const mouse = { x: -1e4, y: -1e4, down: false, moved: 0 };
+  addEventListener('pointermove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.moved = performance.now(); });
+  addEventListener('pointerdown', (e) => { mouse.down = true; mouse.x = e.clientX; mouse.y = e.clientY; mouse.moved = performance.now(); });
+  addEventListener('pointerup', () => { mouse.down = false; });
+  const fontsReady = Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))]);
+
+  /* ── Shared helpers ── */
+  const program = (gl, fs) => {
+    const vs = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+    const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(o)); return o; };
+    const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p); gl.useProgram(p);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const l = gl.getAttribLocation(p, 'p'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0);
+    const u = new Proxy({}, { get: (c, k) => (c[k] ??= gl.getUniformLocation(p, k)) });
+    return u;
+  };
+  const texture = (gl, filter) => {
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return t;
+  };
+  // Blurred text that works everywhere (Safari has no ctx.filter): draw it as a shadow of off-canvas text.
+  const softText = (ctx, txt, x, y, blur, color) => {
+    ctx.save(); ctx.shadowColor = color; ctx.shadowBlur = blur; ctx.shadowOffsetX = 1e4; ctx.fillStyle = color; ctx.fillText(txt, x - 1e4, y); ctx.restore();
+  };
+  // Run `step` every frame only while the concept is shown and its element is on screen.
+  const loop = (el, step) => {
+    let on = false, vis = true, raf = 0;
+    const run = (now) => { raf = requestAnimationFrame(run); if (vis && !document.hidden) step(now / 1000); };
+    new IntersectionObserver(([e]) => { vis = e.isIntersecting; }).observe(el);
+    return { start() { if (!on) { on = true; raf = requestAnimationFrame(run); } }, stop() { on = false; cancelAnimationFrame(raf); } };
+  };
+  const rand = (a, b) => a + Math.random() * (b - a);
+
+  const effects = {};
+
+  /* ═══════════════ 1 · RELIEF: carved plaster lit by the real sun ═══════════════ */
+  effects.relief = (() => {
+    const root = document.getElementById('relief'), stage = root.querySelector('.r-stage'), canvas = stage.querySelector('canvas');
+    const gl = canvas.getContext('webgl', { antialias: false });
+    if (!gl) return { start() {}, stop() {} };
+    const u = program(gl, `precision highp float;
+      uniform sampler2D uH; uniform vec2 uRes, uTexel, uLamp; uniform vec3 uSun, uSunCol; uniform float uNight, uLampK, uD;
+      float H(vec2 p){ return texture2D(uH,p).r; }
+      void main(){
+        vec2 uv=gl_FragCoord.xy/uRes;
+        float h=H(uv);
+        float hx=H(uv+vec2(uTexel.x,0.))-H(uv-vec2(uTexel.x,0.));
+        float hy=H(uv+vec2(0.,uTexel.y))-H(uv-vec2(0.,uTexel.y));
+        vec3 n=normalize(vec3(-hx*uD*.5,-hy*uD*.5,1.));
+        // Soft self-shadowing: march toward the sun across the heightmap.
+        float sh=1.; vec2 dir=normalize(uSun.xy+1e-5); float rise=uSun.z/max(length(uSun.xy),.08);
+        float hp=h*uD;
+        for(int i=1;i<=22;i++){ float s=float(i)*1.4; float hq=H(uv+dir*uTexel*s)*uD; sh=min(sh,clamp(1.-(hq-(hp+rise*s))*.9,0.,1.)); }
+        float dif=max(dot(n,normalize(uSun)),0.)*sh;
+        vec3 fp=vec3(gl_FragCoord.xy, h*uD); vec3 ld=vec3(uLamp,160.)-fp; float dist=length(ld); ld/=dist;
+        float lamp=max(dot(n,ld),0.)*uLampK*smoothstep(760.,0.,dist);
+        float ao=mix(.62,1.,smoothstep(.05,.7,h));
+        float grain=fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453)-.5;
+        vec3 albedo=mix(vec3(.87,.84,.79),vec3(.26,.26,.27),uNight)*(1.+grain*.035);
+        vec3 amb=mix(vec3(.56,.58,.62),vec3(.07,.08,.12),uNight);
+        vec3 col=albedo*(amb*ao*.7+uSunCol*dif*(1.-uNight)*.72+vec3(1.,.76,.5)*lamp*(.3+uNight*1.5));
+        gl_FragColor=vec4(col,1.);
+      }`);
+    const tex = texture(gl, gl.LINEAR);
+    let W = 0, H = 0, dpr = 1, hw = 0, hh = 0, dirty = true;
+
+    const buildHeight = () => {
+      if (!stage.clientWidth) return;
+      hw = stage.clientWidth; hh = stage.clientHeight;
+      const c = document.createElement('canvas'); c.width = hw; c.height = hh; const x = c.getContext('2d');
+      x.fillStyle = 'rgb(190,190,190)'; x.fillRect(0, 0, hw, hh);
+      for (let i = 0; i < 46; i++) { // trowel marks: broad, soft unevenness
+        const gx = rand(0, hw), gy = rand(0, hh), g = x.createRadialGradient(gx, gy, 0, gx, gy, rand(80, 340));
+        const v = Math.random() < .5 ? 0 : 255; g.addColorStop(0, `rgba(${v},${v},${v},.05)`); g.addColorStop(1, `rgba(${v},${v},${v},0)`);
+        x.fillStyle = g; x.fillRect(0, 0, hw, hh);
+      }
+      const mobile = hw < 700, fs = mobile ? hw * .2 : Math.min(hw * .118, hh * .22), left = mobile ? hw * .07 : hw * .06;
+      x.textBaseline = 'alphabetic'; x.font = `500 ${fs}px 'Cormorant Garamond', Georgia, serif`;
+      const lines = mobile ? ['Shubham', 'Dubey'] : ['Shubham Dubey'], top = mobile ? hh * .36 : hh * .52;
+      lines.forEach((l, i) => { const y = top + i * fs * .92; softText(x, l, left, y, fs * .035, 'rgb(40,40,40)'); softText(x, l, left, y, 1.2, 'rgb(14,14,14)'); });
+      const capY = top + (lines.length - 1) * fs * .92 + fs * .34;
+      x.font = `500 ${Math.max(11, fs * .085)}px 'IBM Plex Mono', monospace`; x.letterSpacing = `${Math.max(3, fs * .03)}px`;
+      softText(x, 'SOFTWARE ENGINEER  ·  FOUNDER', left + fs * .03, capY, 1, 'rgb(70,70,70)'); x.letterSpacing = '0px';
+      x.strokeStyle = 'rgb(95,95,95)'; x.lineWidth = 2; x.shadowColor = 'rgb(95,95,95)'; x.shadowBlur = 1.5;
+      x.strokeRect(18.5, 18.5, hw - 37, hh - 37);
+      const d = x.getImageData(0, 0, hw, hh), a = d.data; // fine plaster grain
+      for (let i = 0; i < a.length; i += 4) { const n = (Math.random() - .5) * 7; a[i] += n; a[i + 1] += n; a[i + 2] += n; }
+      x.putImageData(d, 0, 0);
+      gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, c);
+      dirty = true;
+    };
+    const resize = () => { if (!stage.clientWidth) return; dpr = Math.min(devicePixelRatio || 1, 1.5); W = canvas.width = stage.clientWidth * dpr | 0; H = canvas.height = stage.clientHeight * dpr | 0; gl.viewport(0, 0, W, H); buildHeight(); };
+
+    /* Solar position (NOAA-style approximation): elevation and azimuth, radians. */
+    const LAT = 16.2076, LON = 77.3463, IST = 5.5 * 3600e3;
+    const solar = (ms) => {
+      const r = Math.PI / 180, d = (ms - Date.UTC(2000, 0, 1, 12)) / 864e5;
+      const g = (357.529 + .98560028 * d) * r, q = 280.459 + .98564736 * d;
+      const L = (q + 1.915 * Math.sin(g) + .02 * Math.sin(2 * g)) * r, e = (23.439 - .00000036 * d) * r;
+      const ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)), dec = Math.asin(Math.sin(e) * Math.sin(L));
+      const gmst = ((18.697374558 + 24.06570982441908 * d) % 24 + 24) % 24, ha = (gmst * 15 + LON) * r - ra, la = LAT * r;
+      const el = Math.asin(Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(ha));
+      const az = Math.atan2(-Math.sin(ha), Math.tan(dec) * Math.cos(la) - Math.sin(la) * Math.cos(ha));
+      return { el, az: (az + 2 * Math.PI) % (2 * Math.PI) };
+    };
+    const slider = root.querySelector('input'), read = root.querySelector('[data-sunread]');
+    const istMidnight = () => { const n = new Date(Date.now() + IST); return Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate()) - IST; };
+    let scrubbed = false, sun = { x: 0, y: 1, z: 1 }, sunCol = [1, 1, 1], night = 0;
+    const setTime = (minutes) => {
+      const { el, az } = solar(istMidnight() + minutes * 6e4);
+      const lx = -Math.sin(az); // east lights from the left, west from the right
+      const v = [lx * .9, .5, .3 + Math.max(el, 0) * .9], len = Math.hypot(...v);
+      sun = { x: v[0] / len, y: v[1] / len, z: v[2] / len };
+      const warm = Math.min(1, Math.max(0, el / .5));
+      sunCol = [1, .76 + .22 * warm, .6 + .34 * warm];
+      night = 1 - Math.min(1, Math.max(0, (el + .1) / .16));
+      root.classList.toggle('night', night > .5);
+      root.style.setProperty('--sx', sun.x.toFixed(3)); root.style.setProperty('--sy', sun.y.toFixed(3));
+      const hh2 = String(minutes / 60 | 0).padStart(2, '0'), mm = String(minutes % 60).padStart(2, '0');
+      read.textContent = el > 0 ? `Sun ${Math.round(el * 180 / Math.PI)}° over Raichur · ${hh2}:${mm} IST` : `Sun below the horizon · ${hh2}:${mm} IST`;
+      dirty = true;
+    };
+    const nowMinutes = () => { const n = new Date(Date.now() + IST); return n.getUTCHours() * 60 + n.getUTCMinutes(); };
+    slider.value = nowMinutes(); setTime(+slider.value);
+    slider.addEventListener('input', () => { scrubbed = true; setTime(+slider.value); });
+    setInterval(() => { if (!scrubbed) { slider.value = nowMinutes(); setTime(+slider.value); } }, 60000);
+
+    fontsReady.then(resize); addEventListener('resize', () => { clearTimeout(resize.t); resize.t = setTimeout(resize, 150); });
+    const lamp = { x: -1e4, y: -1e4 };
+    return loop(stage, () => {
+      if (!hw) return;
+      const r = stage.getBoundingClientRect();
+      const tx = fine ? (mouse.x - r.left) * dpr : -1e4, ty = fine ? (r.bottom - mouse.y) * dpr : -1e4;
+      if (Math.abs(tx - lamp.x) + Math.abs(ty - lamp.y) > .5) { lamp.x += (tx - lamp.x) * .2; lamp.y += (ty - lamp.y) * .2; dirty = true; }
+      if (!dirty) return; dirty = false;
+      gl.uniform2f(u.uRes, W, H); gl.uniform2f(u.uTexel, 1 / hw, 1 / hh); gl.uniform1f(u.uD, 16);
+      gl.uniform3f(u.uSun, sun.x, sun.y, sun.z); gl.uniform3f(u.uSunCol, ...sunCol); gl.uniform1f(u.uNight, night);
+      gl.uniform2f(u.uLamp, lamp.x, lamp.y); gl.uniform1f(u.uLampK, fine ? 1 : 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    });
+  })();
+
+  /* ═══════════════ 2 · LOOM: a name woven into handloom cloth ═══════════════ */
+  effects.loom = (() => {
+    const wrap = document.querySelector('.l-cloth'), canvas = wrap.querySelector('canvas');
+    const gl = canvas.getContext('webgl', { premultipliedAlpha: false, antialias: false });
+    if (!gl) return { start() {}, stop() {} };
+    const u = program(gl, `precision highp float;
+      uniform sampler2D uTex; uniform vec2 uRes, uM; uniform float uT, uFab, uFringe, uDpr, uPress;
+      void main(){
+        vec2 px=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y), p=px;
+        float fy=px.y-uFab;
+        if(fy>0.) p.x+=sin(uT*1.3+px.x*.03/uDpr)*fy/uFringe*6.*uDpr;
+        vec2 d=px-uM; float r=(170.+uPress*60.)*uDpr; float f=exp(-dot(d,d)/(r*r));
+        p-=d*f*(.09+uPress*.08);
+        p.y+=sin(px.x*.003/uDpr+uT*.5)*2.*uDpr*step(fy,0.);
+        vec4 c=texture2D(uTex,p/uRes);
+        float shade=1.-f*.03+dot(normalize(d+.001),vec2(-.6,-.8))*f*.07;
+        gl_FragColor=vec4(c.rgb*shade,c.a);
+      }`);
+    const tex = texture(gl, gl.LINEAR);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    let W = 0, H = 0, dpr = 1, fab = 0, fringe = 0;
+    const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+    const shadeRGB = (c, k) => `rgb(${c.map((v) => Math.max(0, Math.min(255, v * k | 0))).join(',')})`;
+    const C = { warp: hex('#EDE4D3'), weft: hex('#E4D9C4'), indigo: hex('#22306E'), indigo2: hex('#3B4C8E'), madder: hex('#A8402E'), turmeric: hex('#D49B1E') };
+
+    const weave = () => {
+      if (!wrap.clientWidth) return;
+      const cw = wrap.clientWidth, ch = Math.max(wrap.clientHeight, 420);
+      dpr = Math.min(devicePixelRatio || 1, 2); W = canvas.width = cw * dpr | 0; H = canvas.height = ch * dpr | 0; gl.viewport(0, 0, W, H);
+      const mobile = cw < 700, cell = (mobile ? 5 : 6) * dpr; fringe = 56 * dpr; fab = H - fringe;
+      const cols = Math.ceil(W / cell), rows = Math.floor(fab / cell);
+      // Motif mask at cell resolution: the name, drawn as extra-weft floats.
+      const m = document.createElement('canvas'); m.width = cols; m.height = rows; const mx = m.getContext('2d');
+      mx.fillStyle = '#fff'; mx.textBaseline = 'alphabetic';
+      const fsz = mobile ? cols * .165 : Math.min(cols * .105, rows * .24); mx.font = `600 ${fsz}px Fraunces, Georgia, serif`;
+      const lines = mobile ? ['Shubham', 'Dubey'] : ['Shubham Dubey'], top = mobile ? rows * .3 : rows * .44;
+      lines.forEach((l, i) => mx.fillText(l, cols * .06, top + i * fsz * .95));
+      const mask = mx.getImageData(0, 0, cols, rows).data;
+      const isMotif = (i, j) => i >= 0 && j >= 0 && i < cols && j < rows && mask[(j * cols + i) * 4 + 3] > 110;
+      // Border band near the bottom (the pallu), selvedge on the left.
+      const band = [['madder', 3], [null, 1], ['turmeric', 1], [null, 1], ['madder', 6], [null, 1], ['indigo', 2]];
+      const bandStart = rows - 20, bandRow = {};
+      let r0 = bandStart; band.forEach(([c, n]) => { for (let k = 0; k < n; k++) bandRow[r0++] = c; });
+      const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+      x.fillStyle = '#B5A88F'; x.fillRect(0, 0, W, fab);
+      const warpTone = Array.from({ length: cols }, () => rand(.94, 1.04)), weftTone = Array.from({ length: rows }, () => rand(.94, 1.04));
+      const thread = (horizontal, px, py, rgb, k) => {
+        const t = cell * .2;
+        x.fillStyle = shadeRGB(rgb, k);
+        if (horizontal) { x.fillRect(px, py + t * .5, cell, cell - t); x.fillStyle = shadeRGB(rgb, k * 1.1); x.fillRect(px, py + cell * .38, cell, cell * .14); x.fillStyle = 'rgba(60,40,20,.12)'; x.fillRect(px, py + cell - t, cell, t * .5); }
+        else { x.fillRect(px + t * .5, py, cell - t, cell); x.fillStyle = shadeRGB(rgb, k * 1.1); x.fillRect(px + cell * .38, py, cell * .14, cell); x.fillStyle = 'rgba(60,40,20,.12)'; x.fillRect(px + cell - t, py, t * .5, cell); }
+      };
+      for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+        const px = i * cell, py = j * cell;
+        if (bandRow[j]) { thread(true, px, py, C[bandRow[j]], weftTone[j]); continue; }
+        if (i >= 2 && i <= 4) { thread(false, px, py, C.madder, warpTone[i]); continue; }
+        if (isMotif(i, j)) { thread(true, px, py, C.indigo, weftTone[j]); continue; }
+        // Small diamond butis, kept clear of the motif and the border.
+        const bi = (i + (j / 26 | 0) % 2 * 13) % 26, bj = j % 26;
+        const near = isMotif(i, j - 3) || isMotif(i, j + 3) || isMotif(i - 3, j) || isMotif(i + 3, j);
+        if (!near && j < bandStart - 4 && Math.abs(bi - 13) + Math.abs(bj - 13) <= 1) { thread(true, px, py, C.indigo2, 1); continue; }
+        (i + j) % 2 ? thread(false, px, py, C.warp, warpTone[i]) : thread(true, px, py, C.weft, weftTone[j]);
+      }
+      for (let i = 0; i < cols; i += 2) { // fringe: loose warp ends
+        const len = fringe * rand(.6, .95), col = i >= 2 && i <= 4 ? C.madder : C.warp;
+        x.fillStyle = shadeRGB(col, warpTone[i] * .97); x.fillRect(i * cell + cell * .25, fab, cell * .5, len);
+      }
+      gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    };
+    fontsReady.then(weave); addEventListener('resize', () => { clearTimeout(weave.t); weave.t = setTimeout(weave, 150); });
+    const m = { x: -1e4, y: -1e4, p: 0 };
+    return loop(wrap, (t) => {
+      if (!W) return;
+      const r = wrap.getBoundingClientRect();
+      const inside = mouse.x > r.left && mouse.x < r.right && mouse.y > r.top && mouse.y < r.bottom;
+      const tx = inside ? (mouse.x - r.left) * dpr : m.x, ty = inside ? (mouse.y - r.top) * dpr : -1e4;
+      m.x += (tx - m.x) * .14; m.y += (ty - m.y) * (inside ? .14 : .03); m.p += ((mouse.down && inside ? 1 : 0) - m.p) * .1;
+      gl.uniform2f(u.uRes, W, H); gl.uniform2f(u.uM, m.x, m.y); gl.uniform1f(u.uT, reduced ? 0 : t);
+      gl.uniform1f(u.uFab, fab); gl.uniform1f(u.uFringe, fringe); gl.uniform1f(u.uDpr, dpr); gl.uniform1f(u.uPress, m.p);
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    });
+  })();
+
+  /* ═══════════════ 3 · CYANOTYPE: a print developed by the cursor's light ═══════════════ */
+  effects.cyano = (() => {
+    const box = document.querySelector('.c-print'), canvas = box.querySelector('canvas'), ctx = canvas.getContext('2d');
+    let W = 0, H = 0, dpr = 1, coat, blue, neg, grain, expo, ex, tmp, tx, born = 0, dirty = true;
+    const layer = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return [c, c.getContext('2d')]; };
+
+    const fern = (x, px, py, len, ang, depth, curl) => {
+      const steps = depth ? 30 : 14; let a = ang;
+      x.lineWidth = depth === 2 ? 2.4 * dpr : depth ? 1.4 * dpr : .9 * dpr;
+      for (let i = 0; i < steps; i++) {
+        const t = i / steps, seg = len / steps, nx = px + Math.cos(a) * seg, ny = py + Math.sin(a) * seg;
+        x.beginPath(); x.moveTo(px, py); x.lineTo(nx, ny); x.stroke();
+        if (i > 1 && i % 2 === 0) {
+          const l = len * (depth ? .34 : .28) * Math.sin(Math.PI * Math.min(1, t * 1.15)) * (1 - t * .55);
+          for (const s of [-1, 1]) {
+            if (depth > 0) fern(x, nx, ny, l, a + s * 1.0, depth - 1, curl * .5);
+            else { x.save(); x.translate(nx, ny); x.rotate(a + s * 1.05); x.beginPath(); x.ellipse(l * .5, 0, l * .5, l * .2, 0, 0, Math.PI * 2); x.fill(); x.restore(); }
+          }
+        }
+        a += curl; px = nx; py = ny;
+      }
+    };
+
+    const build = () => {
+      if (!box.clientWidth) return;
+      dpr = Math.min(devicePixelRatio || 1, 1.5); W = canvas.width = box.clientWidth * dpr | 0; H = canvas.height = box.clientHeight * dpr | 0;
+      // Hand-brushed coating: overlapping horizontal strokes with ragged ends.
+      let x; [coat, x] = layer();
+      const m = W * .035;
+      x.fillStyle = '#000'; x.fillRect(m * 1.6, m * 1.1, W - m * 3.2, H - m * 2.2);
+      for (let y = m * .7; y < H - m * .7; y += 5 * dpr) { // brush ends: each stroke stops at a slightly different place
+        x.fillStyle = `rgba(0,0,0,${rand(.75, 1)})`;
+        const l = m + rand(-m * .35, m * .5), r = W - m + rand(-m * .5, m * .35);
+        x.beginPath(); x.roundRect(l, y, r - l, rand(10, 18) * dpr, 6 * dpr); x.fill();
+      }
+      // Prussian blue with streaks.
+      [blue, x] = layer();
+      const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#0B2766'); g.addColorStop(.6, '#0F3277'); g.addColorStop(1, '#0A245E');
+      x.fillStyle = g; x.fillRect(0, 0, W, H);
+      for (let i = 0; i < 70; i++) { x.fillStyle = `rgba(${Math.random() < .5 ? '255,255,255' : '0,10,40'},${rand(.008, .025)})`; x.fillRect(0, rand(0, H), W, rand(6, 30) * dpr); }
+      // The negative: whatever blocks the light stays paper-white.
+      [neg, x] = layer();
+      x.fillStyle = '#fff'; x.strokeStyle = '#fff';
+      const mobile = W / dpr < 700, fs = (mobile ? W * .17 : Math.min(W * .085, H * .2)), left = W * .07;
+      x.font = `italic 300 ${fs}px Newsreader, Georgia, serif`; x.textBaseline = 'alphabetic';
+      (mobile ? ['Shubham', 'Dubey'] : ['Shubham Dubey']).forEach((l, i, arr) => x.fillText(l, left, H * (mobile ? .88 : .78) - (arr.length - 1 - i) * fs * .95));
+      x.font = `500 ${Math.max(10 * dpr, fs * .1)}px 'IBM Plex Mono', monospace`; x.letterSpacing = `${3 * dpr}px`;
+      x.fillText('SOFTWARE ENGINEER · FOUNDER', left + 4 * dpr, H * .16); x.letterSpacing = '0px';
+      x.lineWidth = 1 * dpr; x.strokeRect(W * .045, H * .07, W * .91, H * .86);
+      x.globalAlpha = .86; x.fillStyle = '#fff'; x.strokeStyle = '#fff';
+      fern(x, W * (mobile ? .66 : .83), H * (mobile ? .66 : .98), H * (mobile ? .55 : .95), -Math.PI / 2 - .2, 2, .012);
+      if (!mobile) fern(x, W * .9, H * .9, H * .6, -Math.PI / 2 + .35, 2, -.016);
+      x.globalAlpha = 1;
+      // Paper grain to multiply over everything.
+      [grain, x] = layer();
+      const id = x.createImageData(W, H), a = id.data;
+      for (let i = 0; i < a.length; i += 4) { const v = 235 + Math.random() * 20; a[i] = a[i + 1] = a[i + 2] = v; a[i + 3] = 255; }
+      x.putImageData(id, 0, 0);
+      [expo, ex] = layer(); [tmp, tx] = layer();
+      born = performance.now(); dirty = true;
+    };
+    fontsReady.then(build); addEventListener('resize', () => { clearTimeout(build.t); build.t = setTimeout(build, 150); });
+
+    const last = { x: null, y: null };
+    return loop(box, (t) => {
+      if (!W) return;
+      const r = canvas.getBoundingClientRect(), age = (performance.now() - born) / 1000;
+      const auto = reduced ? .8 : Math.min(fine ? .62 : .85, age / 4.5 * (fine ? .62 : .85));
+      if (age < 5.5) dirty = true;
+      const inside = mouse.x > r.left && mouse.x < r.right && mouse.y > r.top && mouse.y < r.bottom;
+      if (inside && fine) {
+        const px = (mouse.x - r.left) * dpr, py = (mouse.y - r.top) * dpr;
+        if (last.x !== px || last.y !== py) {
+          const rad = 150 * dpr, steps = last.x === null ? 1 : Math.min(12, Math.ceil(Math.hypot(px - last.x, py - last.y) / (rad * .3)));
+          for (let s = 1; s <= steps; s++) {
+            const qx = last.x === null ? px : last.x + (px - last.x) * s / steps, qy = last.y === null ? py : last.y + (py - last.y) * s / steps;
+            const g = ex.createRadialGradient(qx, qy, 0, qx, qy, rad); g.addColorStop(0, 'rgba(0,0,0,.09)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+            ex.fillStyle = g; ex.fillRect(qx - rad, qy - rad, rad * 2, rad * 2);
+          }
+          last.x = px; last.y = py; dirty = true;
+        }
+      } else last.x = last.y = null;
+      if (!dirty) return; dirty = false;
+      // Compose: paper, then blue where light fell (auto + cursor), only on the coating, minus the negative.
+      tx.globalCompositeOperation = 'source-over'; tx.clearRect(0, 0, W, H);
+      tx.globalAlpha = auto; tx.drawImage(blue, 0, 0); tx.globalAlpha = 1;
+      tx.drawImage(maskBlue(), 0, 0);
+      tx.globalCompositeOperation = 'destination-in'; tx.drawImage(coat, 0, 0);
+      tx.globalCompositeOperation = 'destination-out'; tx.drawImage(neg, 0, 0);
+      ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#F1EEE5'; ctx.fillRect(0, 0, W, H);
+      ctx.drawImage(tmp, 0, 0);
+      ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = .55; ctx.drawImage(grain, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    });
+    // Blue masked by the cursor's exposure, reusing one scratch layer.
+    function maskBlue() {
+      maskBlue.c ||= document.createElement('canvas');
+      const c = maskBlue.c; if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+      const x = c.getContext('2d'); x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, W, H);
+      x.drawImage(blue, 0, 0); x.globalCompositeOperation = 'destination-in'; x.drawImage(expo, 0, 0);
+      return c;
+    }
+  })();
+
+  // Plates develop as they scroll into view.
+  document.querySelectorAll('.c-plate').forEach((p, i) => {
+      const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setTimeout(() => p.classList.add('dev'), i * 220); io.disconnect(); } }, { threshold: .35 });
+      io.observe(p);
+    });
+
+  /* ═══════════════ 4 · PIN FIELD: steel pins that take an impression ═══════════════ */
+  effects.pins = (() => {
+    const stage = document.querySelector('.p-stage'), canvas = stage.querySelector('canvas');
+    const gl = canvas.getContext('webgl', { antialias: false });
+    if (!gl) return { start() {}, stop() {} };
+    const u = program(gl, `precision highp float;
+      uniform sampler2D uH; uniform vec2 uGrid, uRes; uniform float uPitch;
+      float hAt(vec2 c){ return texture2D(uH,(c+.5)/uGrid).r; }
+      void main(){
+        vec2 px=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y);
+        vec2 cell=floor(px/uPitch);
+        vec2 lc=fract(px/uPitch)-.5;
+        vec3 col=vec3(.04,.04,.045)*(1.-.35*smoothstep(.36,.2,length(lc)));
+        float best=-9.;
+        vec3 L=normalize(vec3(-.55,-.65,.85));
+        for(int k=0;k<3;k++){
+          vec2 c=cell+vec2(0.,float(k));
+          if(c.y>=uGrid.y) break;
+          float lift=(hAt(c)-.5)*2.;
+          float up=max(lift,0.)*.6;
+          vec2 head=(c+.5)*uPitch-vec2(0.,up*uPitch);
+          vec2 d=(px-head)/uPitch;
+          float rad=.36*(1.+lift*.16);
+          // shaft of a raised pin, behind its head
+          if(up>.02 && abs(d.x)<.1 && d.y>0. && d.y<up && lift-.01>best){
+            float s=.45+.4*(1.-abs(d.x)/.1);
+            col=vec3(.16,.16,.17)*s*(.6+.4*(1.-d.y/up)); best=lift-.01;
+          }
+          float r=length(d);
+          if(r<rad && lift>best){
+            vec2 q=d/rad; vec3 n=normalize(vec3(q*.95,sqrt(max(0.,1.-dot(q,q)))));
+            float dif=max(dot(n,L),0.), spec=pow(max(dot(reflect(-L,n),vec3(0.,0.,1.)),0.),36.);
+            float b=.5+.5*lift;
+            vec3 metal=mix(vec3(.09,.09,.1),vec3(.66,.65,.62),dif*(.45+.55*b));
+            metal+=spec*vec3(1.,.9,.78)*(.35+.65*b);
+            metal+=vec3(1.,.68,.32)*max(lift,0.)*(pow(1.-n.z,2.)*.9+.06);
+            col=metal*(.22+.95*b*b)*smoothstep(rad,rad-.04,r); best=lift;
+          }
+        }
+        gl_FragColor=vec4(col,1.);
+      }`);
+    const tex = texture(gl, gl.NEAREST);
+    let W = 0, H = 0, dpr = 1, gw = 0, gh = 0, pitchCss = 11, h, target, press, bytes, maskA;
+    const build = () => {
+      if (!stage.clientWidth) return;
+      dpr = Math.min(devicePixelRatio || 1, 2); const cw = stage.clientWidth, ch = stage.clientHeight;
+      W = canvas.width = cw * dpr | 0; H = canvas.height = ch * dpr | 0; gl.viewport(0, 0, W, H);
+      pitchCss = cw < 700 ? 9 : 11; gw = Math.ceil(cw / pitchCss); gh = Math.ceil(ch / pitchCss);
+      const m = document.createElement('canvas'); m.width = gw; m.height = gh; const x = m.getContext('2d');
+      const mobile = cw < 700, lines = mobile ? ['Shubham', 'Dubey'] : ['Shubham Dubey'];
+      let fs = mobile ? gw * .24 : gh * .26; x.font = `900 ${fs}px Satoshi, 'Arial Black', sans-serif`;
+      while (x.measureText(lines[0]).width > gw * .86 && fs > 6) { fs -= .5; x.font = `900 ${fs}px Satoshi, 'Arial Black', sans-serif`; }
+      x.fillStyle = '#fff'; x.textBaseline = 'middle';
+      lines.forEach((l, i) => x.fillText(l, gw * .07, gh * (mobile ? .36 : .42) + i * fs * .92));
+      const d = x.getImageData(0, 0, gw, gh).data;
+      const n = gw * gh; h = new Float32Array(n).fill(.5); target = new Float32Array(n); press = new Float32Array(n); bytes = new Uint8Array(n); maskA = new Float32Array(n);
+      for (let i = 0; i < n; i++) maskA[i] = d[i * 4 + 3] / 255;
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    };
+    fontsReady.then(build); addEventListener('resize', () => { clearTimeout(build.t); build.t = setTimeout(build, 150); });
+    return loop(stage, (t) => {
+      if (!gw) return;
+      const r = stage.getBoundingClientRect();
+      const inside = mouse.x > r.left && mouse.x < r.right && mouse.y > r.top && mouse.y < r.bottom && (fine || mouse.down);
+      const cx = (mouse.x - r.left) / pitchCss, cy = (mouse.y - r.top) / pitchCss, R = mouse.down ? 8 : 6, k = mouse.down ? 1 : .55;
+      for (let i = 0; i < press.length; i++) press[i] *= .965;
+      if (inside && !reduced) {
+        for (let y = Math.max(0, cy - R | 0); y < Math.min(gh, cy + R + 1); y++) for (let x = Math.max(0, cx - R | 0); x < Math.min(gw, cx + R + 1); x++) {
+          const dd = Math.hypot(x + .5 - cx, y + .5 - cy) / R; if (dd < 1) { const i = y * gw + x; press[i] = Math.max(press[i], k * (1 - dd * dd)); }
+        }
+      }
+      const tt = reduced ? 0 : t;
+      for (let y = 0, i = 0; y < gh; y++) for (let x = 0; x < gw; x++, i++) {
+        const tg = .5 + maskA[i] * .42 - press[i] * .55 + Math.sin(tt * 1.4 + x * .22 + y * .13) * .015;
+        h[i] += (tg - h[i]) * .16; bytes[i] = Math.max(0, Math.min(255, h[i] * 255)) | 0;
+      }
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, gw, gh, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, bytes);
+      gl.uniform2f(u.uGrid, gw, gh); gl.uniform2f(u.uRes, W, H); gl.uniform1f(u.uPitch, pitchCss * dpr);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    });
+  })();
+  document.querySelectorAll('.p-card').forEach((c) => c.addEventListener('pointermove', (e) => {
+    const r = c.getBoundingClientRect(); c.style.setProperty('--mx', e.clientX - r.left + 'px'); c.style.setProperty('--my', e.clientY - r.top + 'px');
+  }));
+
+  /* ── Switcher ── */
+  const tabs = document.querySelectorAll('[data-go]');
+  const show = (id) => {
+    document.querySelectorAll('.dir').forEach((d) => d.classList.toggle('on', d.id === id));
+    tabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.go === id)));
+    Object.entries(effects).forEach(([k, fx]) => (k === id ? fx.start() : fx.stop()));
+    history.replaceState(null, '', '#' + id); scrollTo({ top: 0 });
+    dispatchEvent(new Event('resize'));
+  };
+  tabs.forEach((t) => t.addEventListener('click', () => show(t.dataset.go)));
+  const start = location.hash.slice(1);
+  show(effects[start] ? start : 'relief');
+})();
+</script>
+</body>
+</html>
