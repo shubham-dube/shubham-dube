@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>dubey.app: design directions, round 2</title>
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=supreme@300,400,500&f[]=zodiak@300,400,400i&f[]=satoshi@400,500,700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* ───────── Review frame (not part of any design) ───────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body{overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.review{position:fixed;inset:auto 0 16px;z-index:100;display:flex;justify-content:center;pointer-events:none}
+.review nav{pointer-events:auto;display:flex;gap:4px;padding:5px;border-radius:999px;background:rgba(24,24,26,.78);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border:1px solid rgba(255,255,255,.1);box-shadow:0 10px 40px rgba(0,0,0,.25);font:500 13px/1 system-ui,sans-serif}
+.review button{padding:10px 16px;border-radius:999px;color:rgba(255,255,255,.62);transition:background .25s,color .25s}
+.review button[aria-selected=true]{background:#fff;color:#000}
+.review small{font:500 10px/1 'IBM Plex Mono',monospace;opacity:.55;margin-right:6px}
+.dir{display:none}.dir.on{display:block}
+.mono{font:500 11px/1.5 'IBM Plex Mono',monospace;letter-spacing:.06em;text-transform:uppercase}
+.pad{padding-left:clamp(20px,4vw,64px);padding-right:clamp(20px,4vw,64px)}
+
+/* Cursor (pointer devices only) */
+.cursor{position:fixed;left:0;top:0;z-index:90;pointer-events:none;display:none}
+@media (pointer:fine){.cursor{display:block}.dir.on,.dir.on *{cursor:none}}
+.cursor i{position:absolute;left:0;top:0;border-radius:50%;transition:width .4s cubic-bezier(.16,1,.3,1),height .4s cubic-bezier(.16,1,.3,1),margin .4s cubic-bezier(.16,1,.3,1),opacity .3s}
+.cursor .c-dot{width:8px;height:8px;margin:-4px 0 0 -4px;background:var(--cur,#fff)}
+.cursor.hover .c-dot{width:44px;height:44px;margin:-22px 0 0 -22px;opacity:.18}
+
+/* ═══════════════ A · MERIDIAN: Swiss precision, a living grid ═══════════════ */
+.meridian{--bg:#0B0C0E;--fg:#ECEAE4;--fg-2:#9C9A94;--fg-3:#5F5E5A;--line:rgba(236,234,228,.09);--line-2:rgba(236,234,228,.18);--accent:#8FB0FF;--cur:#ECEAE4;
+  background:var(--bg);color:var(--fg);font-family:Supreme,'Helvetica Neue',sans-serif}
+.meridian .mono{color:var(--fg-3)}
+.m-stage{position:relative;min-height:100svh;display:flex;flex-direction:column;justify-content:space-between;padding-top:26px;padding-bottom:clamp(28px,5vh,56px);overflow:hidden}
+.m-stage canvas{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+.m-stage>*:not(canvas){position:relative;z-index:1}
+.m-nav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;font-size:14px}
+.m-nav ul{display:flex;gap:36px;list-style:none;color:var(--fg-2)}
+.m-nav ul a:hover{color:var(--fg)}
+.m-nav .r{justify-self:end}
+.m-hero{display:grid;grid-template-columns:repeat(12,1fr);gap:24px;align-items:end}
+.m-hero h1{grid-column:1/9;font:300 clamp(64px,12.5vw,200px)/.86 Supreme,sans-serif;letter-spacing:-.055em}
+.m-side{grid-column:9/13;padding-bottom:12px;display:grid;gap:26px}
+.m-side p{font-size:17px;line-height:1.6;color:var(--fg-2)}
+.m-side p b{color:var(--fg);font-weight:400}
+.m-avail{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--fg-2)}
+.m-avail i{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px rgba(143,176,255,.14)}
+.m-links{display:flex;gap:22px;font-size:14px}
+.m-links a{border-bottom:1px solid var(--line-2);padding-bottom:3px;transition:border-color .3s}
+.m-links a:hover{border-color:var(--accent)}
+.m-meta{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:16px;margin-top:40px}
+.m-sec{padding-top:clamp(90px,12vw,160px);padding-bottom:40px}
+.m-head{display:grid;grid-template-columns:repeat(12,1fr);gap:24px;margin-bottom:48px}
+.m-head .mono{grid-column:1/4;padding-top:10px}
+.m-head h2{grid-column:4/13;font:300 clamp(32px,4vw,58px)/1.02 Supreme,sans-serif;letter-spacing:-.035em;max-width:18ch}
+.m-rows{border-top:1px solid var(--line-2)}
+.m-row{display:grid;grid-template-columns:repeat(12,1fr);gap:24px;align-items:baseline;padding:28px 0;border-bottom:1px solid var(--line);position:relative;transition:padding .6s cubic-bezier(.16,1,.3,1)}
+.m-row::before{content:"";position:absolute;left:0;top:-1px;height:1px;width:0;background:var(--accent);transition:width .7s cubic-bezier(.16,1,.3,1)}
+.m-row:hover::before{width:100%}
+.m-row:hover{padding-left:14px}
+.m-row .n{grid-column:1/2}
+.m-row h3{grid-column:2/6;font:400 clamp(24px,2.4vw,34px)/1.1 Supreme,sans-serif;letter-spacing:-.025em}
+.m-row p{grid-column:6/10;color:var(--fg-2);line-height:1.55;font-size:15px}
+.m-row .t{grid-column:10/13;justify-self:end;text-align:right}
+.m-row .arrow{display:inline-block;margin-left:10px;transition:transform .5s cubic-bezier(.16,1,.3,1)}
+.m-row:hover .arrow{transform:translateX(6px);color:var(--accent)}
+.m-exp{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line)}
+.m-exp article{background:var(--bg);padding:28px;display:grid;gap:12px;min-height:220px;align-content:start}
+.m-exp h3{font:400 22px/1.2 Supreme,sans-serif;letter-spacing:-.02em}
+.m-exp p{color:var(--fg-2);font-size:15px;line-height:1.55}
+
+/* ═══════════════ B · LUMEN: calm, light, one sculpted object ═══════════════ */
+.lumen{--bg:#F4F3EF;--surface:#FFFFFF;--fg:#121211;--fg-2:#5E5D58;--fg-3:#97958E;--line:rgba(18,18,17,.09);--line-2:rgba(18,18,17,.18);--accent:#121211;--cur:#121211;
+  background:var(--bg);color:var(--fg);font-family:Satoshi,sans-serif}
+.lumen .mono{color:var(--fg-3)}
+.l-nav{display:flex;justify-content:space-between;align-items:center;padding-top:26px;font-size:14px}
+.l-nav .brand{font:400 20px/1 Zodiak,serif;letter-spacing:-.01em}
+.l-nav ul{display:flex;gap:6px;list-style:none;padding:5px;border-radius:999px;background:rgba(255,255,255,.6);border:1px solid var(--line);backdrop-filter:blur(10px)}
+.l-nav ul a{display:block;padding:8px 16px;border-radius:999px;color:var(--fg-2);transition:background .3s,color .3s}
+.l-nav ul a:hover,.l-nav ul a.on{background:var(--fg);color:var(--bg)}
+.l-stage{min-height:100svh;display:grid;grid-template-rows:auto 1fr}
+.l-hero{display:grid;grid-template-columns:1.1fr 1fr;align-items:center;gap:40px}
+.l-hero h1{font:300 clamp(46px,6.2vw,96px)/1 Zodiak,serif;letter-spacing:-.035em}
+.l-hero h1 em{font-style:italic;color:var(--fg-2)}
+.l-hero p{margin-top:30px;max-width:470px;font-size:18px;line-height:1.6;color:var(--fg-2)}
+.l-actions{display:flex;gap:12px;margin-top:38px}
+.l-btn{padding:14px 22px;border-radius:999px;font:500 14px/1 Satoshi,sans-serif;transition:transform .5s cubic-bezier(.16,1,.3,1),box-shadow .5s}
+.l-btn.pri{background:var(--fg);color:var(--bg);box-shadow:0 10px 30px rgba(18,18,17,.18)}
+.l-btn.pri:hover{transform:translateY(-2px);box-shadow:0 16px 40px rgba(18,18,17,.22)}
+.l-btn.ghost{border:1px solid var(--line-2)}
+.l-object{position:relative;aspect-ratio:1;width:min(100%,600px);justify-self:center}
+.l-object canvas{width:100%;height:100%;display:block;position:relative;z-index:1}
+.l-object::after{content:"";position:absolute;left:18%;right:18%;bottom:4%;height:9%;border-radius:50%;background:radial-gradient(closest-side,rgba(18,18,17,.18),transparent);filter:blur(6px)}
+.l-sec{padding-top:clamp(90px,12vw,160px);padding-bottom:40px}
+.l-sec h2{font:300 clamp(34px,4.2vw,62px)/1.04 Zodiak,serif;letter-spacing:-.03em;margin:14px 0 52px;max-width:20ch}
+.l-sec h2 em{font-style:italic;color:var(--fg-2)}
+.l-cards{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.l-card{background:var(--surface);border-radius:26px;padding:14px;box-shadow:0 1px 2px rgba(18,18,17,.04),0 12px 40px rgba(18,18,17,.05);transition:transform .7s cubic-bezier(.16,1,.3,1),box-shadow .7s}
+.l-card:hover{transform:translateY(-6px);box-shadow:0 2px 4px rgba(18,18,17,.04),0 30px 70px rgba(18,18,17,.1)}
+.l-shot{aspect-ratio:16/10;border-radius:16px;display:grid;place-items:center;overflow:hidden;position:relative}
+.l-shot span{font:400 12px/1 'IBM Plex Mono',monospace;color:rgba(18,18,17,.4)}
+.l-card .body{padding:22px 12px 10px;display:flex;justify-content:space-between;gap:20px;align-items:flex-start}
+.l-card h3{font:400 26px/1.1 Zodiak,serif;letter-spacing:-.02em}
+.l-card p{color:var(--fg-2);margin-top:6px;line-height:1.5;font-size:15px}
+.l-exp{border-top:1px solid var(--line-2)}
+.l-exp article{display:grid;grid-template-columns:200px 1fr auto;gap:24px;padding:26px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.l-exp h3{font:400 24px/1.2 Zodiak,serif}
+.l-exp p{color:var(--fg-2);margin-top:6px;font-size:15px;line-height:1.55}
+
+/* ═══════════════ C · KINETIC: typography as the interface ═══════════════ */
+.kinetic{--bg:#0A0A0A;--fg:#F1EEE7;--fg-2:#8F8C85;--fg-3:#55534F;--line:rgba(241,238,231,.1);--line-2:rgba(241,238,231,.2);--accent:#FF4D2E;--cur:#F1EEE7;
+  background:var(--bg);color:var(--fg);font-family:'Bricolage Grotesque',sans-serif}
+.kinetic .mono{color:var(--fg-3)}
+.k-stage{min-height:100svh;display:flex;flex-direction:column;justify-content:space-between;padding-top:26px;padding-bottom:clamp(28px,5vh,56px)}
+.k-nav{display:flex;justify-content:space-between;font-size:14px;color:var(--fg-2)}
+.k-nav ul{display:flex;gap:30px;list-style:none}
+.k-nav a:hover{color:var(--fg)}
+.k-name{font-size:clamp(64px,15.2vw,260px);line-height:.84;letter-spacing:-.055em;font-variation-settings:'wght' 300,'opsz' 96;white-space:nowrap;user-select:none}
+.k-name span{display:inline-block;font-variation-settings:'wght' var(--w,300),'opsz' 96}
+.k-name .row2{display:block;text-align:right}
+.k-info{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;border-top:1px solid var(--line);padding-top:18px;font-size:15px;line-height:1.5}
+.k-info .mono{display:block;margin-bottom:8px}
+.k-info p{color:var(--fg-2)}
+.k-info b{font-weight:500;color:var(--fg)}
+.k-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:1px}
+.k-sec{padding-top:clamp(90px,12vw,160px);padding-bottom:40px}
+.k-sec>.mono{display:block;margin-bottom:28px}
+.k-list{border-top:1px solid var(--line-2)}
+.k-item{display:grid;grid-template-columns:60px 1fr auto;align-items:center;gap:20px;padding:22px 0;border-bottom:1px solid var(--line);transition:color .4s}
+.k-item h3{font-size:clamp(34px,5.6vw,84px);line-height:1;letter-spacing:-.045em;font-variation-settings:'wght' 300,'opsz' 96;transition:font-variation-settings .6s cubic-bezier(.16,1,.3,1),transform .6s cubic-bezier(.16,1,.3,1)}
+.k-item:hover h3{font-variation-settings:'wght' 650,'opsz' 96;transform:translateX(14px)}
+.k-list:hover .k-item:not(:hover){color:var(--fg-3)}
+.k-item .meta{text-align:right}
+.k-item .meta b{display:block;font-weight:400;font-size:15px;color:var(--fg-2);margin-bottom:4px}
+.k-preview{position:fixed;left:0;top:0;width:340px;aspect-ratio:4/3;border-radius:14px;pointer-events:none;z-index:80;overflow:hidden;
+  opacity:0;transform:scale(.85);transition:opacity .35s,transform .5s cubic-bezier(.16,1,.3,1);display:grid;place-items:end start;padding:16px}
+.k-preview.on{opacity:1;transform:scale(1)}
+.k-preview span{font:500 11px/1 'IBM Plex Mono',monospace;color:rgba(255,255,255,.75);letter-spacing:.06em;text-transform:uppercase}
+.k-exp{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.k-exp article{border-top:1px solid var(--line-2);padding-top:20px;display:grid;gap:10px}
+.k-exp h3{font-size:28px;letter-spacing:-.03em;font-variation-settings:'wght' 450}
+.k-exp p{color:var(--fg-2);line-height:1.55;font-size:15px}
+
+/* Shared: design notes and tokens at the end of each direction */
+.notes{padding-top:clamp(90px,12vw,150px);padding-bottom:140px;display:grid;grid-template-columns:repeat(12,1fr);gap:24px}
+.notes>div{grid-column:span 4}
+.notes h4{margin-bottom:18px}
+.notes ul{list-style:none;display:grid;gap:12px;font-size:15px;line-height:1.55}
+.sw{display:flex;gap:8px;flex-wrap:wrap}
+.sw div{width:72px;height:72px;border-radius:12px;border:1px solid rgba(128,128,128,.25);display:flex;align-items:flex-end;padding:8px;font:500 10px/1.2 'IBM Plex Mono',monospace}
+
+@media (max-width:900px){
+  .m-nav{grid-template-columns:1fr auto}.m-nav ul{display:none}
+  .m-hero h1,.m-side,.m-head .mono,.m-head h2,.m-row h3,.m-row p,.m-row .t,.m-row .n{grid-column:1/13}
+  .m-row .t{justify-self:start;text-align:left}
+  .m-exp,.k-exp,.l-cards{grid-template-columns:1fr}
+  .l-hero{grid-template-columns:1fr}.l-object{order:-1;width:72%}.l-nav ul{display:none}
+  .l-exp article{grid-template-columns:1fr}
+  .k-nav ul{display:none}.k-info{grid-template-columns:1fr 1fr}.k-item{grid-template-columns:36px 1fr}.k-item .meta{display:none}
+  .notes>div{grid-column:1/13}
+  .m-meta span:nth-child(2){display:none}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<div class="review"><nav role="tablist" aria-label="Design directions">
+  <button role="tab" aria-selected="true" data-go="meridian"><small>A</small>Meridian</button>
+  <button role="tab" aria-selected="false" data-go="lumen"><small>B</small>Lumen</button>
+  <button role="tab" aria-selected="false" data-go="kinetic"><small>C</small>Kinetic</button>
+</nav></div>
+<div class="cursor" aria-hidden="true"><i class="c-dot"></i></div>
+<div class="k-preview" aria-hidden="true"><span></span></div>
+
+<!-- ═══════════════ A · MERIDIAN ═══════════════ -->
+<main class="dir meridian on" id="meridian">
+  <section class="m-stage pad">
+    <canvas aria-hidden="true"></canvas>
+    <header class="m-nav">
+      <a href="#">Shubham Dubey</a>
+      <ul><li><a href="#">Work</a></li><li><a href="#">Experience</a></li><li><a href="#">About</a></li><li><a href="#">Contact</a></li></ul>
+      <span class="mono r" data-clock>Raichur · --:-- IST</span>
+    </header>
+    <div>
+      <div class="m-hero">
+        <h1>Shubham<br>Dubey</h1>
+        <div class="m-side">
+          <div class="m-avail"><i></i>Open to opportunities</div>
+          <p><b>Software engineer and founder.</b> I design and build products end to end, from backend systems and mobile apps to applied AI.</p>
+          <div class="m-links"><a href="#" data-hover>View work</a><a href="#" data-hover>Résumé</a><a href="#" data-hover>Contact</a></div>
+        </div>
+      </div>
+      <div class="m-meta"><span class="mono">16.2076° N, 77.3463° E</span><span class="mono">Co-founder, CrediTouch · SDE Intern, COPIOUS</span><span class="mono">Scroll</span></div>
+    </div>
+  </section>
+
+  <section class="m-sec pad">
+    <div class="m-head"><span class="mono">01 · Selected work</span><h2>Products I have designed, built and shipped.</h2></div>
+    <div class="m-rows">
+      <a class="m-row" href="#" data-hover><span class="mono n">01</span><h3>CrediTouch</h3><p>Accounts receivable automation for finance teams. Multi-channel reminders, dunning and reconciliation.</p><span class="mono t">Fintech · 2026<span class="arrow">→</span></span></a>
+      <a class="m-row" href="#" data-hover><span class="mono n">02</span><h3>GSTVerify</h3><p>A GST verification API for developers, with automated CAPTCHA solving. Live, with paying customers.</p><span class="mono t">API product<span class="arrow">→</span></span></a>
+      <a class="m-row" href="#" data-hover><span class="mono n">03</span><h3>Tripple Double</h3><p>Voice-driven live scoring and a short-video pipeline for a basketball platform.</p><span class="mono t">Mobile · AI · 2026<span class="arrow">→</span></span></a>
+      <a class="m-row" href="#" data-hover><span class="mono n">04</span><h3>Assetcop</h3><p>Asset lifecycle management for businesses. Built solo, backend and app.</p><span class="mono t">Mobile · 2026<span class="arrow">→</span></span></a>
+      <a class="m-row" href="#" data-hover><span class="mono n">05</span><h3>CodeGuardian</h3><p>Static analysis with cross-file taint tracking and verified findings.</p><span class="mono t">Security · Rust<span class="arrow">→</span></span></a>
+    </div>
+  </section>
+
+  <section class="m-sec pad">
+    <div class="m-head"><span class="mono">02 · Experience</span><h2>Where I have worked.</h2></div>
+    <div class="m-exp">
+      <article><span class="mono">Jun 2026 — Present</span><h3>COPIOUS</h3><p>SDE Intern. Voice AI live scoring, a video upload and transcoding pipeline, and an internal AI résumé tool.</p></article>
+      <article><span class="mono">Jan 2025 — May 2026</span><h3>Kartavya Technology</h3><p>SDE Intern. Shipped three apps to Google Play, including a multi-tenant payroll module.</p></article>
+      <article><span class="mono">Jul — Oct 2024</span><h3>Ridobiko</h3><p>SDE Intern. Document verification APIs and KYC automation with FastAPI and Flutter.</p></article>
+    </div>
+  </section>
+
+  <section class="notes pad">
+    <div><h4 class="mono">Character</h4><ul style="color:var(--fg-2)"><li>Swiss precision: a strict 12-column grid, light-weight display type, hairlines.</li><li>Feels like an architecture studio or a high-end engineering firm.</li><li>Quiet, confident, and works for every audience.</li></ul></div>
+    <div><h4 class="mono">Signature</h4><ul style="color:var(--fg-2)"><li>The page grid is visible in the hero and bends gently around your cursor, like a lens.</li><li>Rows open with a single blue rule. Nothing else moves.</li><li>Cost: one 2D canvas, two strokes per frame.</li></ul></div>
+    <div><h4 class="mono">Tokens</h4><div class="sw"><div style="background:#0B0C0E;color:#ECEAE4">Ink</div><div style="background:#ECEAE4;color:#0B0C0E">Bone</div><div style="background:#9C9A94;color:#0B0C0E">Stone</div><div style="background:#8FB0FF;color:#0B0C0E">Meridian</div></div><p class="mono" style="margin-top:16px">Supreme · IBM Plex Mono</p></div>
+  </section>
+</main>
+
+<!-- ═══════════════ B · LUMEN ═══════════════ -->
+<main class="dir lumen" id="lumen">
+  <section class="l-stage pad">
+    <header class="l-nav">
+      <a class="brand" href="#">Shubham Dubey</a>
+      <ul><li><a class="on" href="#">Home</a></li><li><a href="#">Work</a></li><li><a href="#">Experience</a></li><li><a href="#">About</a></li></ul>
+      <a class="l-btn ghost" href="#" data-hover>Contact</a>
+    </header>
+    <div class="l-hero">
+      <div>
+        <span class="mono">Software engineer &amp; founder</span>
+        <h1 style="margin-top:22px">Building software <em>with care,</em> from idea to production.</h1>
+        <p>I am Shubham, co-founder of CrediTouch and SDE Intern at COPIOUS. I work across backend systems, mobile apps and applied AI.</p>
+        <div class="l-actions"><a class="l-btn pri" href="#" data-hover>View selected work</a><a class="l-btn ghost" href="#" data-hover>Download résumé</a></div>
+      </div>
+      <div class="l-object"><canvas aria-hidden="true"></canvas></div>
+    </div>
+  </section>
+
+  <section class="l-sec pad">
+    <span class="mono">Selected work</span>
+    <h2>A few things I have built, <em>start to finish.</em></h2>
+    <div class="l-cards">
+      <a class="l-card" href="#" data-hover><div class="l-shot" style="background:linear-gradient(135deg,#E9E6FF,#F7E9E1)"><span>Screenshot</span></div><div class="body"><div><h3>CrediTouch</h3><p>Accounts receivable automation for finance teams.</p></div><span class="mono">Fintech</span></div></a>
+      <a class="l-card" href="#" data-hover><div class="l-shot" style="background:linear-gradient(135deg,#E2F1EA,#EEF0E2)"><span>Screenshot</span></div><div class="body"><div><h3>GSTVerify</h3><p>A GST verification API for developers.</p></div><span class="mono">API</span></div></a>
+      <a class="l-card" href="#" data-hover><div class="l-shot" style="background:linear-gradient(135deg,#FCE9DC,#F3E4EE)"><span>Screenshot</span></div><div class="body"><div><h3>Tripple Double</h3><p>Voice-driven live scoring for basketball.</p></div><span class="mono">Mobile · AI</span></div></a>
+      <a class="l-card" href="#" data-hover><div class="l-shot" style="background:linear-gradient(135deg,#E1ECF7,#E9E6F5)"><span>Screenshot</span></div><div class="body"><div><h3>Assetcop</h3><p>Asset lifecycle management for businesses.</p></div><span class="mono">Mobile</span></div></a>
+    </div>
+  </section>
+
+  <section class="l-sec pad">
+    <span class="mono">Experience</span>
+    <h2>Where I have <em>worked.</em></h2>
+    <div class="l-exp">
+      <article><span class="mono">Jun 2026 — Present</span><div><h3>COPIOUS</h3><p>SDE Intern. Voice AI live scoring, video pipeline, internal AI tooling.</p></div><span class="mono">Remote</span></article>
+      <article><span class="mono">Jan 2025 — May 2026</span><div><h3>Kartavya Technology</h3><p>SDE Intern. Three apps shipped to Google Play, including payroll.</p></div><span class="mono">Remote</span></article>
+      <article><span class="mono">Jul — Oct 2024</span><div><h3>Ridobiko</h3><p>SDE Intern. Verification APIs and KYC automation.</p></div><span class="mono">Remote</span></article>
+    </div>
+  </section>
+
+  <section class="notes pad">
+    <div><h4 class="mono">Character</h4><ul style="color:var(--fg-2)"><li>Light, warm and calm, with serif headlines and soft depth.</li><li>Feels like a premium product or design studio: approachable and refined.</li><li>Reads very well for recruiters and clients alike.</li></ul></div>
+    <div><h4 class="mono">Signature</h4><ul style="color:var(--fg-2)"><li>One sculpted, pearl-like object, rendered live in 3D. It slowly reshapes itself and leans toward your cursor.</li><li>It is abstract on purpose. It represents craft, not a project.</li><li>Cost: one small shader, half resolution, paused off-screen.</li></ul></div>
+    <div><h4 class="mono">Tokens</h4><div class="sw"><div style="background:#F4F3EF">Paper</div><div style="background:#fff">Card</div><div style="background:#121211;color:#F4F3EF">Ink</div><div style="background:#5E5D58;color:#F4F3EF">Graphite</div></div><p class="mono" style="margin-top:16px">Zodiak · Satoshi · IBM Plex Mono</p></div>
+  </section>
+</main>
+
+<!-- ═══════════════ C · KINETIC ═══════════════ -->
+<main class="dir kinetic" id="kinetic">
+  <section class="k-stage pad">
+    <header class="k-nav"><a href="#">SD</a><ul><li><a href="#">Work</a></li><li><a href="#">Experience</a></li><li><a href="#">About</a></li><li><a href="#">Contact</a></li></ul><span data-clock>Raichur · --:-- IST</span></header>
+    <h1 class="k-name" aria-label="Shubham Dubey"><span class="row1">Shubham</span><span class="row2">Dubey</span></h1>
+    <div class="k-info">
+      <div><span class="mono">Role</span><p><b>Software engineer</b><br>and founder</p></div>
+      <div><span class="mono">Now</span><p>Co-founder, CrediTouch<br>SDE Intern, COPIOUS</p></div>
+      <div><span class="mono">Focus</span><p>Backend, mobile,<br>applied AI</p></div>
+      <div><span class="mono">Status</span><p><span class="k-dot"></span>Open to opportunities</p></div>
+    </div>
+  </section>
+
+  <section class="k-sec pad">
+    <span class="mono">Selected work · hover to preview</span>
+    <div class="k-list">
+      <a class="k-item" href="#" data-preview="linear-gradient(135deg,#3A2BFF,#FF6A3D)" data-label="CrediTouch · Fintech"><span class="mono">01</span><h3>CrediTouch</h3><span class="meta"><b>Accounts receivable automation</b><span class="mono">Fintech · 2026</span></span></a>
+      <a class="k-item" href="#" data-preview="linear-gradient(135deg,#0F5132,#C5F25B)" data-label="GSTVerify · API"><span class="mono">02</span><h3>GSTVerify</h3><span class="meta"><b>GST verification API</b><span class="mono">API product</span></span></a>
+      <a class="k-item" href="#" data-preview="linear-gradient(135deg,#FF4D2E,#FFC46B)" data-label="Tripple Double · Mobile"><span class="mono">03</span><h3>Tripple Double</h3><span class="meta"><b>Voice-driven live scoring</b><span class="mono">Mobile · AI</span></span></a>
+      <a class="k-item" href="#" data-preview="linear-gradient(135deg,#1C2B4A,#7AA7FF)" data-label="Assetcop · Mobile"><span class="mono">04</span><h3>Assetcop</h3><span class="meta"><b>Asset lifecycle management</b><span class="mono">Mobile · 2026</span></span></a>
+      <a class="k-item" href="#" data-preview="linear-gradient(135deg,#111,#5A5A5A)" data-label="CodeGuardian · Security"><span class="mono">05</span><h3>CodeGuardian</h3><span class="meta"><b>Verified static analysis</b><span class="mono">Security · Rust</span></span></a>
+    </div>
+  </section>
+
+  <section class="k-sec pad">
+    <span class="mono">Experience</span>
+    <div class="k-exp">
+      <article><span class="mono">Jun 2026 — Present</span><h3>COPIOUS</h3><p>SDE Intern. Voice AI live scoring, video pipeline, internal AI tooling.</p></article>
+      <article><span class="mono">Jan 2025 — May 2026</span><h3>Kartavya Technology</h3><p>SDE Intern. Three apps shipped to Google Play, including payroll.</p></article>
+      <article><span class="mono">Jul — Oct 2024</span><h3>Ridobiko</h3><p>SDE Intern. Verification APIs and KYC automation.</p></article>
+    </div>
+  </section>
+
+  <section class="notes pad">
+    <div><h4 class="mono">Character</h4><ul style="color:var(--fg-2)"><li>Typography is the whole design: big, confident, editorial.</li><li>Feels like a top creative technologist's site: bold but clean.</li><li>Black and warm white, with one red dot for "now".</li></ul></div>
+    <div><h4 class="mono">Signature</h4><ul style="color:var(--fg-2)"><li>Your name is set in a variable font. Each letter gains weight as the cursor passes over it, like a magnifying glass.</li><li>Project names thicken on hover, and a preview floats under the cursor.</li><li>Cost: almost none, just CSS font variations. No 3D at all.</li></ul></div>
+    <div><h4 class="mono">Tokens</h4><div class="sw"><div style="background:#0A0A0A;color:#F1EEE7">Black</div><div style="background:#F1EEE7">Bone</div><div style="background:#8F8C85">Ash</div><div style="background:#FF4D2E">Signal red</div></div><p class="mono" style="margin-top:16px">Bricolage Grotesque · IBM Plex Mono</p></div>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fine = matchMedia('(pointer: fine)').matches;
+  const mouse = { x: -1e4, y: -1e4 };
+  addEventListener('pointermove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
+
+  /* Direction switcher. Each direction owns a start/stop pair so only one animates at a time. */
+  const effects = {};
+  const tabs = document.querySelectorAll('[data-go]');
+  const show = (id) => {
+    document.querySelectorAll('.dir').forEach((d) => d.classList.toggle('on', d.id === id));
+    tabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.go === id)));
+    Object.entries(effects).forEach(([k, fx]) => (k === id ? fx.start() : fx.stop()));
+    history.replaceState(null, '', '#' + id); scrollTo({ top: 0 });
+  };
+  tabs.forEach((t) => t.addEventListener('click', () => show(t.dataset.go)));
+
+  /* Cursor */
+  const cur = document.querySelector('.cursor');
+  const cpos = { x: 0, y: 0 };
+  (function loop() {
+    cpos.x += (mouse.x - cpos.x) * .25; cpos.y += (mouse.y - cpos.y) * .25;
+    cur.style.transform = `translate(${cpos.x}px,${cpos.y}px)`;
+    requestAnimationFrame(loop);
+  })();
+  addEventListener('pointerover', (e) => cur.classList.toggle('hover', !!e.target.closest('[data-hover],a,button')));
+
+  /* Clock: Raichur is on IST */
+  const tick = () => {
+    const t = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }).format(new Date());
+    document.querySelectorAll('[data-clock]').forEach((el) => { el.textContent = `Raichur · ${t} IST`; });
+  };
+  tick(); setInterval(tick, 15000);
+
+  /* Small helper: run a frame loop only while started and on screen. */
+  const loopFx = (el, step) => {
+    let on = false, visible = true, raf = 0;
+    const run = (now) => { raf = requestAnimationFrame(run); if (visible) step(now / 1000); };
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(el);
+    return { start() { if (!on) { on = true; raf = requestAnimationFrame(run); } }, stop() { on = false; cancelAnimationFrame(raf); } };
+  };
+
+  /* ─── A · Meridian: a fine grid that bends around the cursor like a lens ─── */
+  effects.meridian = (() => {
+    const canvas = document.querySelector('.m-stage canvas'), ctx = canvas.getContext('2d');
+    let W = 0, H = 0, dpr = 1;
+    const resize = () => { dpr = Math.min(devicePixelRatio || 1, 2); W = canvas.clientWidth; H = canvas.clientHeight; canvas.width = W * dpr; canvas.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+    resize(); addEventListener('resize', resize);
+    const lens = { x: -1e4, y: -1e4, s: 0 };
+    const SP = 56, STEP = 14, R = 190;
+    const warp = (x, y) => {
+      const dx = x - lens.x, dy = y - lens.y, f = lens.s * .55 * Math.exp(-(dx * dx + dy * dy) / (R * R));
+      return [x + dx * f, y + dy * f];
+    };
+    return loopFx(canvas, () => {
+      const r = canvas.getBoundingClientRect(), inside = mouse.y > r.top && mouse.y < r.bottom;
+      lens.x += (mouse.x - r.left - lens.x) * .12; lens.y += (mouse.y - r.top - lens.y) * .12;
+      lens.s += ((inside && fine && !reduced ? 1 : 0) - lens.s) * .06;
+      ctx.clearRect(0, 0, W, H);
+      const path = new Path2D(), ox = (W % SP) / 2;
+      for (let x = ox; x <= W; x += SP) { let [a, b] = warp(x, 0); path.moveTo(a, b); for (let y = STEP; y <= H + STEP; y += STEP) { [a, b] = warp(x, y); path.lineTo(a, b); } }
+      for (let y = SP; y <= H; y += SP) { let [a, b] = warp(0, y); path.moveTo(a, b); for (let x = STEP; x <= W + STEP; x += STEP) { [a, b] = warp(x, y); path.lineTo(a, b); } }
+      ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(236,234,228,.045)'; ctx.stroke(path);
+      if (lens.s > .01) {
+        const g = ctx.createRadialGradient(lens.x, lens.y, 0, lens.x, lens.y, R * 1.3);
+        g.addColorStop(0, `rgba(143,176,255,${.5 * lens.s})`); g.addColorStop(1, 'rgba(143,176,255,0)');
+        ctx.strokeStyle = g; ctx.stroke(path);
+      }
+      // Registration marks every fourth intersection
+      ctx.fillStyle = 'rgba(236,234,228,.22)';
+      for (let x = ox; x <= W; x += SP * 4) for (let y = SP; y <= H; y += SP * 4) { const [a, b] = warp(x, y); ctx.fillRect(a - 3, b - .5, 6, 1); ctx.fillRect(a - .5, b - 3, 1, 6); }
+    });
+  })();
+
+  /* ─── B · Lumen: a raymarched pearl that reshapes and leans toward the cursor ─── */
+  effects.lumen = (() => {
+    const canvas = document.querySelector('.l-object canvas');
+    const gl = canvas.getContext('webgl', { premultipliedAlpha: false, antialias: false });
+    if (!gl) return { start() {}, stop() {} };
+    const FS = `precision highp float;
+      uniform vec2 uRes; uniform float uT; uniform vec2 uM;
+      float smin(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
+      float map(vec3 p){
+        float d=length(p)-.72;
+        vec3 a=vec3(sin(uT*.55)*.62+uM.x*.35, cos(uT*.43)*.38+uM.y*.3, sin(uT*.37)*.35);
+        vec3 b=vec3(cos(uT*.48+2.)*.6-uM.x*.15, sin(uT*.61+1.)*.45, cos(uT*.41)*.3);
+        d=smin(d,length(p-a)-.36,.5); d=smin(d,length(p-b)-.28,.5);
+        return d+.012*sin(p.x*7.+uT)*sin(p.y*6.+uT*1.2)*sin(p.z*7.);
+      }
+      vec3 nrm(vec3 p){vec2 e=vec2(.0015,0.);return normalize(vec3(map(p+e.xyy)-map(p-e.xyy),map(p+e.yxy)-map(p-e.yxy),map(p+e.yyx)-map(p-e.yyx)));}
+      void main(){
+        vec2 uv=(gl_FragCoord.xy-.5*uRes)/uRes.y;
+        vec3 ro=vec3(0.,0.,3.), rd=normalize(vec3(uv,-1.55));
+        float t=0., dm=1.; for(int i=0;i<72;i++){ float d=map(ro+rd*t); dm=min(dm,d); if(d<.001||t>5.) break; t+=d; }
+        if(t>5.){ gl_FragColor=vec4(.93,.92,.95,(1.-smoothstep(0.,.012,dm))*.85); return; }
+        vec3 p=ro+rd*t, n=nrm(p);
+        float fr=pow(1.-max(dot(n,-rd),0.),2.2);
+        vec3 iri=.5+.5*cos(6.2831*(vec3(0.,.33,.67)+fr*.7+n.y*.18+uT*.02));
+        vec3 base=mix(vec3(.965,.958,.94),iri,.1+fr*.3);
+        vec3 l=normalize(vec3(.5,.8,.6)); float dif=max(dot(n,l),0.);
+        float sp=pow(max(dot(reflect(-l,n),-rd),0.),48.);
+        vec3 col=base*(.74+.3*dif)+sp*.55+fr*.12;
+        gl_FragColor=vec4(col,1.);
+      }`;
+    const VS = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+    const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; };
+    const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); gl.useProgram(pr);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const uRes = gl.getUniformLocation(pr, 'uRes'), uT = gl.getUniformLocation(pr, 'uT'), uM = gl.getUniformLocation(pr, 'uM');
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    const m = { x: 0, y: 0 };
+    let t0 = null;
+    return loopFx(canvas, (now) => {
+      const scale = Math.min(devicePixelRatio || 1, 1.5), w = canvas.clientWidth * scale | 0, h = canvas.clientHeight * scale | 0;
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h); }
+      const r = canvas.getBoundingClientRect();
+      const tx = fine ? Math.max(-1, Math.min(1, (mouse.x - r.left - r.width / 2) / r.width)) : 0, ty = fine ? Math.max(-1, Math.min(1, -(mouse.y - r.top - r.height / 2) / r.height)) : 0;
+      m.x += (tx - m.x) * .05; m.y += (ty - m.y) * .05;
+      t0 ??= now;
+      gl.uniform2f(uRes, w, h); gl.uniform1f(uT, reduced ? 2 : now - t0 + 2); gl.uniform2f(uM, m.x, m.y);
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    });
+  })();
+
+  /* ─── C · Kinetic: letters gain weight under the cursor; project previews follow it ─── */
+  effects.kinetic = (() => {
+    const name = document.querySelector('.k-name');
+    name.querySelectorAll('.row1,.row2').forEach((row) => {
+      const text = row.textContent; row.textContent = '';
+      [...text].forEach((ch) => { const s = document.createElement('span'); s.textContent = ch; s.setAttribute('aria-hidden', 'true'); row.appendChild(s); });
+    });
+    const letters = [...name.querySelectorAll('.row1 span,.row2 span')].map((el) => ({ el, w: 300 }));
+    const preview = document.querySelector('.k-preview'), label = preview.querySelector('span');
+    const pv = { x: 0, y: 0, vx: 0 };
+    document.querySelectorAll('.k-item').forEach((it) => {
+      it.addEventListener('pointerenter', () => { if (!fine) return; preview.style.background = it.dataset.preview; label.textContent = it.dataset.label; preview.classList.add('on'); });
+      it.addEventListener('pointerleave', () => preview.classList.remove('on'));
+    });
+    return loopFx(document.getElementById('kinetic'), () => {
+      for (const L of letters) {
+        const r = L.el.getBoundingClientRect(), dx = mouse.x - (r.left + r.width / 2), dy = mouse.y - (r.top + r.height / 2);
+        const target = fine && !reduced ? 300 + 500 * Math.exp(-(dx * dx + dy * dy) / (260 * 260)) : 300;
+        L.w += (target - L.w) * .12; L.el.style.setProperty('--w', L.w.toFixed(0));
+      }
+      const nx = pv.x + (mouse.x - pv.x) * .14; pv.vx = nx - pv.x; pv.x = nx; pv.y += (mouse.y - pv.y) * .14;
+      preview.style.left = pv.x + 24 + 'px'; preview.style.top = pv.y - 120 + 'px';
+      preview.style.rotate = Math.max(-8, Math.min(8, pv.vx * .4)) + 'deg';
+    });
+  })();
+
+  const start = location.hash.slice(1);
+  show(effects[start] ? start : 'meridian');
+})();
+</script>
+</body>
+</html>
