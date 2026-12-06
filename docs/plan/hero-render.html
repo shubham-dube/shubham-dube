@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shubham Dubey · Software Engineer &amp; Founder</title>
+<meta name="description" content="Shubham Dubey: software engineer and founder. Backend systems, mobile apps and applied AI.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/*
+  VOICE   calm, precise, quietly futuristic. Few colours, lots of air.
+  IDEA    the page renders itself. Every element has its source underneath, and you can look at it.
+  PICTURE a gyroid sphere raymarched into plain text characters, alive and following the cursor.
+  COLOUR  near-black ground, white type, one cyan for the source layer, mint for live details.
+  TYPE    Space Grotesk for the name, Inter for reading, JetBrains Mono for source.
+*/
+:root{
+  --bg:#05060A; --fg:#F1F4F9; --fg-2:#9AA3B2; --fg-3:#5D6574; --line:rgba(255,255,255,.08);
+  --cyan:#6FE3FF; --mint:#8CFFD0; --src:#7FD8FF; --src-dim:rgba(127,216,255,.38);
+  --display:'Space Grotesk',Inter,system-ui,sans-serif; --body:Inter,system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+  --ease:cubic-bezier(.16,1,.3,1); --pad:clamp(20px,4.5vw,72px);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;min-width:0}
+html{background:var(--bg);color:var(--fg);font:16px/1.55 var(--body);-webkit-font-smoothing:antialiased}
+body{overflow-x:clip}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:1.5px solid var(--cyan);outline-offset:3px;border-radius:6px}
+::selection{background:rgba(111,227,255,.28)}
+@media (pointer:fine){html.lens-on,html.lens-on a,html.lens-on button{cursor:none}}
+
+.glow{position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(42vw 38vw at 74% 44%,rgba(111,227,255,.075),transparent 70%),radial-gradient(30vw 26vw at 84% 70%,rgba(160,140,255,.06),transparent 70%)}
+
+/* ── Nav ── */
+.nav{position:fixed;inset:0 0 auto;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:20px var(--pad);
+  background:linear-gradient(180deg,rgba(5,6,10,.9),rgba(5,6,10,0))}
+.brand{font:500 15px/1 var(--display);letter-spacing:-.01em}
+.links{display:flex;gap:30px;list-style:none;font-size:14px;color:var(--fg-2)}
+.links a{transition:color .25s}.links a:hover{color:var(--fg)}
+.nav-r{display:flex;align-items:center;gap:10px}
+.avail{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--fg-2)}
+.avail i{width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 10px var(--mint)}
+.src-btn{display:flex;align-items:center;gap:8px;height:36px;padding:0 13px;border-radius:9px;border:1px solid var(--line);font:500 12px/1 var(--mono);color:var(--fg-2);transition:border-color .25s,color .25s,background .25s}
+.src-btn:hover,.src-btn[aria-pressed=true]{color:var(--cyan);border-color:rgba(111,227,255,.4);background:rgba(111,227,255,.06)}
+.src-btn kbd{font:inherit;opacity:.55}
+
+/* ── Page and its source twin ── */
+.page{position:relative;z-index:1}
+main{position:relative}
+.hero{min-height:100svh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:clamp(20px,4vw,64px);padding:110px var(--pad) 80px}
+.eyebrow{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--fg-2);margin-bottom:28px}
+.eyebrow i{width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 10px var(--mint)}
+h1{font:500 clamp(60px,8.6vw,146px)/.9 var(--display);letter-spacing:-.055em;margin-left:-.05em}
+h1 span{display:block}
+.lede{margin-top:30px;max-width:30ch;font-size:clamp(18px,1.6vw,22px);line-height:1.45;color:var(--fg-2)}
+.lede b{font-weight:500;color:var(--fg)}
+.now{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:26px;font-size:14px;color:var(--fg-2)}
+.now span{display:flex;align-items:center;gap:8px}
+.now small{font:500 11px/1 var(--mono);color:var(--fg-3);padding:4px 6px;border:1px solid var(--line);border-radius:5px}
+.ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:38px}
+.btn{display:inline-flex;align-items:center;gap:10px;height:50px;padding:0 22px;border-radius:12px;font-size:15px;font-weight:500;transition:transform .5s var(--ease),background .25s,border-color .25s}
+.btn.pri{background:var(--fg);color:#05060A}
+.btn.pri:hover{transform:translateY(-2px)}
+.btn.ghost{border:1px solid rgba(255,255,255,.14)}
+.btn.ghost:hover{border-color:rgba(255,255,255,.32)}
+.hint{display:none;align-items:center;gap:10px;margin-top:44px;font-size:13px;color:var(--fg-3)}
+.hint svg{flex:none}
+.hint kbd{font:500 11px/1 var(--mono);padding:3px 6px;border:1px solid var(--line);border-radius:5px;color:var(--fg-2)}
+@media (pointer:fine){.hint{display:flex}}
+.art{position:relative;aspect-ratio:1;width:100%;max-width:640px;justify-self:end}
+.art canvas{position:absolute;inset:0;width:100%;height:100%}
+.art figcaption{position:absolute;left:0;right:0;bottom:-6px;display:flex;justify-content:space-between;font:400 12px/1 var(--mono);color:var(--fg-3)}
+
+.work{padding:120px var(--pad) 120px}
+.work h2{font:500 clamp(36px,4.4vw,64px)/1.02 var(--display);letter-spacing:-.045em;max-width:14ch}
+.work .sub{margin-top:16px;color:var(--fg-2);font-size:17px;max-width:46ch}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:56px}
+.card{display:flex;flex-direction:column;border-radius:18px;border:1px solid var(--line);background:rgba(255,255,255,.02);overflow:hidden;transition:border-color .3s,transform .6s var(--ease)}
+.card:hover{border-color:rgba(255,255,255,.18);transform:translateY(-4px)}
+.shot{aspect-ratio:16/10;background:linear-gradient(160deg,rgba(255,255,255,.04),rgba(255,255,255,.01));border-bottom:1px solid var(--line);display:grid;place-items:center;color:var(--fg-3);font:400 12px/1 var(--mono)}
+.card-b{padding:22px 22px 24px}
+.card-b small{font-size:13px;color:var(--fg-3)}
+.card h3{margin-top:8px;font:500 24px/1.15 var(--display);letter-spacing:-.03em}
+.card p{margin-top:8px;color:var(--fg-2);font-size:15px;line-height:1.55}
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding:36px var(--pad) 44px;border-top:1px solid var(--line);font-size:14px;color:var(--fg-3)}
+
+/* ── The source layer: the same page, as its blueprint ── */
+.source{position:absolute;inset:0;z-index:2;pointer-events:none;background-color:#05080D;color:var(--src-dim);
+  background-image:linear-gradient(rgba(127,216,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(127,216,255,.05) 1px,transparent 1px);background-size:24px 24px;
+  -webkit-mask-composite:xor;mask-composite:exclude}
+.source *{color:var(--src-dim)!important;background:none!important;box-shadow:none!important;border-color:rgba(127,216,255,.22)!important}
+.source h1{color:transparent!important;-webkit-text-stroke:1px rgba(127,216,255,.85)}
+.source .eyebrow i,.source .avail i{background:var(--src)!important}
+.source [data-tag]{position:relative;outline:1px dashed rgba(127,216,255,.3);outline-offset:4px}
+.source [data-tag]::after{content:"<" attr(data-tag) ">  " attr(data-dim);position:absolute;left:-4px;top:-22px;white-space:nowrap;font:500 10px/1 var(--mono);letter-spacing:.02em;color:var(--src);
+  padding:3px 5px;border-radius:3px;background:rgba(127,216,255,.1)}
+.source .sdf{position:absolute;inset:12% 6%;font:400 clamp(11px,1vw,14px)/1.75 var(--mono);color:var(--src)!important;white-space:pre}
+.source .sdf .c{color:rgba(127,216,255,.4)!important}
+
+/* ── Render beam and lens ── */
+.beam{position:fixed;left:0;right:0;top:0;z-index:25;height:1px;pointer-events:none;opacity:0;
+  background:linear-gradient(90deg,transparent,var(--cyan) 15%,#fff 50%,var(--cyan) 85%,transparent);box-shadow:0 0 18px 2px rgba(111,227,255,.65)}
+.beam::before{content:"";position:absolute;left:0;right:0;bottom:1px;height:90px;background:linear-gradient(0deg,rgba(111,227,255,.1),transparent)}
+.beam span{position:absolute;right:var(--pad);top:8px;font:500 11px/1 var(--mono);color:var(--cyan)}
+.lens{position:fixed;left:0;top:0;z-index:26;pointer-events:none;border-radius:50%;border:1px solid rgba(111,227,255,.7);opacity:0;
+  box-shadow:0 0 0 1px rgba(0,0,0,.4),0 0 30px rgba(111,227,255,.18),inset 0 0 30px rgba(111,227,255,.08)}
+.lens span{position:absolute;left:50%;top:-20px;transform:translateX(-50%);font:500 10px/1 var(--mono);color:var(--cyan);white-space:nowrap}
+.dot{position:fixed;left:0;top:0;z-index:27;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:var(--fg);pointer-events:none;display:none}
+html.lens-on .dot{display:block}
+
+@media (max-width:900px){
+  .links{display:none}
+  .hero{grid-template-columns:1fr;padding-top:96px;gap:8px}
+  .art{justify-self:center;max-width:440px;margin-top:10px}
+  .cards{grid-template-columns:1fr}
+}
+@media (max-width:520px){.avail{display:none}.eyebrow{margin-bottom:20px}.lede{margin-top:22px}.ctas{margin-top:28px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="glow" aria-hidden="true"></div>
+<header class="nav">
+  <a class="brand" href="#top">Shubham Dubey</a>
+  <ul class="links"><li><a href="#work">Work</a></li><li><a href="#">Experience</a></li><li><a href="#">About</a></li><li><a href="#">Contact</a></li></ul>
+  <div class="nav-r">
+    <span class="avail"><i></i>Open to work</span>
+    <button class="src-btn" type="button" aria-pressed="false" title="View the source of this page">&lt;/&gt; Source <kbd>S</kbd></button>
+  </div>
+</header>
+
+<div class="page">
+  <main id="top">
+    <section class="hero" data-tag="section.hero">
+      <div class="intro">
+        <p class="eyebrow" data-tag="p.eyebrow"><i></i>Software engineer &amp; founder · India</p>
+        <h1 data-tag="h1"><span>Shubham</span><span>Dubey</span></h1>
+        <p class="lede" data-tag="p.lede">I build products end to end: <b>backend systems, mobile apps and applied AI.</b></p>
+        <div class="now" data-tag="ul.now">
+          <span><small>NOW</small>Co-founder &amp; CEO, CrediTouch</span>
+          <span>SDE Intern, COPIOUS</span>
+        </div>
+        <div class="ctas" data-tag="nav.cta">
+          <a class="btn pri" href="#work">View my work <span aria-hidden="true">→</span></a>
+          <a class="btn ghost" href="#">Résumé</a>
+        </div>
+        <p class="hint"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="5.5" stroke="currentColor"/><path d="m11 11 3.5 3.5" stroke="currentColor" stroke-linecap="round"/></svg>Move your cursor to see the source behind anything. Press <kbd>S</kbd> for all of it.</p>
+      </div>
+      <figure class="art" data-tag="canvas.gyroid">
+        <canvas aria-label="A sphere made of a gyroid lattice, drawn with text characters"></canvas>
+        <figcaption><span>gyroid.sdf</span><span>raymarched in plain text</span></figcaption>
+      </figure>
+    </section>
+
+    <section class="work" id="work">
+      <h2 data-tag="h2">Things I've built and shipped.</h2>
+      <p class="sub">From a fintech startup to a live public API. Screenshots are coming soon.</p>
+      <div class="cards">
+        <a class="card" href="#" data-tag="article.card"><div class="shot">screenshot</div><div class="card-b"><small>Fintech · B2B SaaS</small><h3>CrediTouch</h3><p>Accounts receivable automation: reminders on every channel, custom dunning and bank reconciliation.</p></div></a>
+        <a class="card" href="#" data-tag="article.card"><div class="shot">screenshot</div><div class="card-b"><small>API product · Live</small><h3>GSTVerify</h3><p>GST verification as a public API for developers, with automated CAPTCHA solving.</p></div></a>
+        <a class="card" href="#" data-tag="article.card"><div class="shot">screenshot</div><div class="card-b"><small>Mobile · Voice AI</small><h3>Tripple Double</h3><p>Live basketball scoring by voice, so the scorer never looks away from the game.</p></div></a>
+      </div>
+    </section>
+    <footer><span>© 2026 Shubham Dubey</span><span>shubham@dubey.app</span></footer>
+  </main>
+</div>
+
+<div class="beam" aria-hidden="true"><span>render()</span></div>
+<div class="lens" aria-hidden="true"><span>source</span></div>
+<div class="dot" aria-hidden="true"></div>
+
+<script>
+{
+  const $ = (s, r = document) => r.querySelector(s);
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fine = matchMedia('(pointer: fine)').matches;
+  const PHOTO = 'profile.jpg'; // optional: a portrait next to this file is drawn in characters instead of the gyroid
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const ease = (t) => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  const mouse = { x: -999, y: -999, moved: 0 };
+  addEventListener('pointermove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.moved = performance.now(); }, { passive: true });
+
+  /* ═══ 1 · The source twin: a clone of the page, styled as its blueprint ═══ */
+  const page = $('.page'), main = $('main');
+  const source = main.cloneNode(true);
+  source.removeAttribute('id'); source.classList.add('source'); source.setAttribute('aria-hidden', 'true'); source.inert = true;
+  source.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
+  source.querySelector('canvas').replaceWith(Object.assign(document.createElement('pre'), {
+    className: 'sdf',
+    innerHTML: `<span class="c">// the shape on the right, one frame at a time</span>
+float map(vec3 p) {
+  float sphere = length(p) - 1.0;
+  float k = 6.2;
+  float g = dot(sin(p * k), cos(p.yzx * k)) / k;
+  return max(sphere, abs(g) - 0.05);
+}
+
+<span class="c">// each character is one ray</span>
+for (cell of grid) {
+  hit  = march(ray(cell), map);
+  glyph = " .:-=+*#%@"[shade(hit)];
+}`,
+  }));
+  page.appendChild(source);
+  const measure = () => {
+    const a = main.querySelectorAll('[data-tag]'), b = source.querySelectorAll('[data-tag]');
+    a.forEach((el, i) => { const r = el.getBoundingClientRect(); b[i].dataset.dim = `${Math.round(r.width)}×${Math.round(r.height)}`; });
+  };
+  measure(); addEventListener('resize', measure); document.fonts?.ready.then(measure);
+
+  /* Source mask: a horizontal split (the beam) XOR a circle (the lens) */
+  const mask = { b: 0, above: 'transparent', below: '#000', r: 0, x: 0, y: 0 };
+  const paint = () => {
+    const v = `radial-gradient(circle ${mask.r.toFixed(1)}px at ${mask.x.toFixed(1)}px ${mask.y.toFixed(1)}px,#000 calc(100% - 1px),transparent 100%),` +
+      `linear-gradient(to bottom,${mask.above} ${mask.b}px,${mask.below} ${mask.b}px)`;
+    source.style.webkitMaskImage = v; source.style.maskImage = v;
+  };
+  paint(); // first frame: the page is shown as source, so the content is readable immediately
+
+  /* ═══ 2 · The render beam ═══ */
+  const beam = $('.beam'), srcBtn = $('.src-btn');
+  let sourceMode = false, sweeping = false;
+  const sweep = (toSource, dur = 1000) => new Promise((done) => {
+    sweeping = true;
+    mask.above = toSource ? '#000' : 'transparent'; mask.below = toSource ? 'transparent' : '#000';
+    const t0 = performance.now(), H = innerHeight;
+    beam.style.opacity = 1;
+    const step = (now) => {
+      const p = clamp((now - t0) / dur), y = ease(p) * (H + 4) - 2;
+      beam.style.transform = `translateY(${y}px)`;
+      mask.b = y - page.getBoundingClientRect().top; paint();
+      if (p < 1) return requestAnimationFrame(step);
+      beam.style.opacity = 0; mask.b = 0; mask.above = mask.below = toSource ? '#000' : 'transparent'; paint();
+      sweeping = false; done();
+    };
+    requestAnimationFrame(step);
+  });
+  const toggle = async () => {
+    if (sweeping) return;
+    sourceMode = !sourceMode; srcBtn.setAttribute('aria-pressed', String(sourceMode));
+    await sweep(sourceMode, reduced ? 1 : 750);
+  };
+  srcBtn.addEventListener('click', toggle);
+  addEventListener('keydown', (e) => { if ((e.key === 's' || e.key === 'S') && !e.metaKey && !e.ctrlKey && !/input|textarea/i.test(e.target.tagName)) toggle(); });
+
+  /* ═══ 3 · The lens: look under anything ═══ */
+  const lens = $('.lens'), dot = $('.dot');
+  if (fine) document.documentElement.classList.add('lens-on');
+  const L = { x: -999, y: -999, r: 0 };
+  const lensTick = (now) => {
+    if (fine) {
+      L.x += (mouse.x - L.x) * .28; L.y += (mouse.y - L.y) * .28;
+      const idle = now - mouse.moved > 1800, overUI = mouse.y < 76;
+      const target = sweeping || idle || overUI ? 0 : (innerWidth < 1100 ? 92 : 118);
+      L.r += (target - L.r) * .16; if (L.r < .3) L.r = 0;
+      const pr = page.getBoundingClientRect();
+      mask.x = L.x - pr.left; mask.y = L.y - pr.top; mask.r = L.r;
+      if (!sweeping) paint();
+      lens.style.width = lens.style.height = `${L.r * 2}px`;
+      lens.style.transform = `translate(${L.x - L.r}px,${L.y - L.r}px)`;
+      lens.style.opacity = L.r > 4 ? 1 : 0;
+      lens.firstElementChild.textContent = sourceMode ? 'rendered' : 'source';
+      dot.style.transform = `translate(${mouse.x}px,${mouse.y}px)`;
+    }
+    requestAnimationFrame(lensTick);
+  };
+  requestAnimationFrame(lensTick);
+
+  /* ═══ 4 · Gyroid sphere, raymarched into text ═══ */
+  const art = (() => {
+    const c = $('.art canvas'), x = c.getContext('2d');
+    const RAMP = ' .:-=+*#%@', CODEY = '{}[]<>/=;:01+*&|';
+    const COLS = [[150, 235, 255], [111, 200, 255], [130, 160, 255], [150, 130, 240], [180, 255, 225]];
+    let W = 0, H = 0, dpr = 1, cw = 0, ch = 0, cols = 0, rows = 0, rect, photo = null, photoGrid = null;
+    const size = () => {
+      rect = c.getBoundingClientRect(); dpr = Math.min(devicePixelRatio || 1, 2);
+      W = rect.width; H = rect.height; c.width = W * dpr; c.height = H * dpr;
+      ch = W < 420 ? 8.5 : 10.5; cw = ch * .62; cols = Math.floor(W / cw); rows = Math.floor(H / ch);
+      if (photo) buildPhoto();
+    };
+    const buildPhoto = () => {
+      const o = document.createElement('canvas'); o.width = cols; o.height = rows; const ox = o.getContext('2d');
+      const s = Math.max(cols / photo.width, rows / (photo.height * .62)); // characters are taller than wide
+      ox.drawImage(photo, (cols - photo.width * s) / 2, (rows - photo.height * s * .62) / 2, photo.width * s, photo.height * s * .62);
+      const d = ox.getImageData(0, 0, cols, rows).data; photoGrid = new Float32Array(cols * rows);
+      for (let i = 0; i < cols * rows; i++) photoGrid[i] = (d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11) / 255 * (d[i * 4 + 3] / 255);
+    };
+    const img = new Image(); img.onload = () => { photo = img; buildPhoto(); }; img.src = PHOTO;
+    size(); addEventListener('resize', size);
+
+    const K = 6.2, TH = .05;
+    let ph = 0; // gyroid phase: the lattice slowly flows
+    const map = (px, py, pz) => {
+      const s = Math.sqrt(px * px + py * py + pz * pz) - 1;
+      const a = px * K, b = py * K, cc = pz * K + ph;
+      const g = (Math.sin(a) * Math.cos(b) + Math.sin(b) * Math.cos(cc) + Math.sin(cc) * Math.cos(a)) / K;
+      return Math.max(s, Math.abs(g) - TH);
+    };
+    const rot = { y: .6, x: .35 };
+    const buckets = COLS.map(() => []);
+    let visible = true;
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(c);
+
+    const draw = (t, dt) => {
+      if (!visible || document.hidden || !cols) return;
+      rect = c.getBoundingClientRect();
+      const mx = fine && mouse.moved ? (mouse.x / innerWidth - .5) : 0, my = fine && mouse.moved ? (mouse.y / innerHeight - .5) : 0;
+      if (!reduced) { rot.y += dt * .25; ph += dt * .45; }
+      const ay = rot.y + mx * 1.2, ax = rot.x + my * .8;
+      rot.x += ((.35) - rot.x) * .02;
+      const cy = Math.cos(ay), sy = Math.sin(ay), cx = Math.cos(ax), sx = Math.sin(ax);
+      // object = Rx * Ry * world  (we rotate the ray into object space)
+      const R = [cy, 0, -sy, sx * sy, cx, sx * cy, cx * sy, -sx, cx * cy];
+      const rotv = (v0, v1, v2) => [R[0] * v0 + R[1] * v1 + R[2] * v2, R[3] * v0 + R[4] * v1 + R[5] * v2, R[6] * v0 + R[7] * v1 + R[8] * v2];
+      const Lo = rotv(-.55, .65, .55), Vo = rotv(0, 0, 1);
+      const ll = Math.hypot(...Lo); Lo[0] /= ll; Lo[1] /= ll; Lo[2] /= ll;
+      const ro = rotv(0, 0, 3.1);
+      const scale = 1.2 / (Math.min(W, H) * .5);
+      const qx = mouse.x - rect.left, qy = mouse.y - rect.top;
+      buckets.forEach((b) => (b.length = 0));
+      for (let j = 0; j < rows; j++) {
+        for (let i = 0; i < cols; i++) {
+          const px = (i + .5) * cw, py = (j + .5) * ch;
+          const near = fine && (px - qx) ** 2 + (py - qy) ** 2 < 4200;
+          let lum = 0, col = 0;
+          if (photoGrid) {
+            lum = photoGrid[j * cols + i]; if (lum < .08) continue;
+            lum = clamp(lum * (1 + .18 * Math.sin(t * 2 + j * .4 + i * .05)));
+            col = lum > .82 ? 4 : Math.min(3, Math.floor((1 - lum) * 4));
+          } else {
+            const u = (px - W / 2) * scale, v = -(py - H / 2) * scale;
+            const dl = Math.hypot(u, v, -2.4);
+            const rd = rotv(u / dl, v / dl, -2.4 / dl);
+            // bounding sphere
+            const bq = ro[0] * rd[0] + ro[1] * rd[1] + ro[2] * rd[2], cq = ro[0] ** 2 + ro[1] ** 2 + ro[2] ** 2 - 1.02;
+            const disc = bq * bq - cq; if (disc < 0) continue;
+            let tt = -bq - Math.sqrt(disc); const tf = -bq + Math.sqrt(disc); let hit = false, p0 = 0, p1 = 0, p2 = 0;
+            for (let s = 0; s < 60 && tt < tf; s++) {
+              p0 = ro[0] + rd[0] * tt; p1 = ro[1] + rd[1] * tt; p2 = ro[2] + rd[2] * tt;
+              const d = map(p0, p1, p2); if (d < .003) { hit = true; break; } tt += d * .8;
+            }
+            if (!hit) continue;
+            const e = .01, n0 = map(p0 + e, p1, p2) - map(p0 - e, p1, p2), n1 = map(p0, p1 + e, p2) - map(p0, p1 - e, p2), n2 = map(p0, p1, p2 + e) - map(p0, p1, p2 - e);
+            const nl = Math.hypot(n0, n1, n2) || 1;
+            const dif = Math.max(0, (n0 * Lo[0] + n1 * Lo[1] + n2 * Lo[2]) / nl), ndv = Math.abs((n0 * Vo[0] + n1 * Vo[1] + n2 * Vo[2]) / nl);
+            const depth = clamp((tt - 2.1) / 2);
+            lum = clamp((.28 + dif * .78 + Math.pow(1 - ndv, 2) * .25) * (1 - depth * .5));
+            col = dif > .93 ? 4 : clamp(Math.floor(depth * 3.2 + (.5 - p1 * .5) * 1.2), 0, 3);
+          }
+          let g = RAMP[Math.max(1, Math.round(lum * (RAMP.length - 1)))];
+          if (near && Math.random() < .55) { g = CODEY[(Math.random() * CODEY.length) | 0]; col = 4; }
+          buckets[col].push(px, py, g, lum);
+        }
+      }
+      x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
+      x.font = `500 ${ch * .95}px 'JetBrains Mono', ui-monospace, monospace`; x.textAlign = 'center'; x.textBaseline = 'middle';
+      buckets.forEach((b, k) => {
+        const [r, gg, bb] = COLS[k];
+        for (let q = 0; q < b.length; q += 4) { x.fillStyle = `rgba(${r},${gg},${bb},${(.25 + b[q + 3] * .75).toFixed(2)})`; x.fillText(b[q + 2], b[q], b[q + 1]); }
+      });
+    };
+    return { draw, size };
+  })();
+
+  let last = performance.now(), frameSkip = 0;
+  const loop = (now) => {
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    if (!(innerWidth < 700 && (frameSkip++ & 1))) art.draw(now / 1000, innerWidth < 700 ? dt * 2 : dt);
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+
+  /* ═══ 5 · First visit: the page renders itself, top to bottom, in about a second ═══ */
+  if (reduced) { mask.above = mask.below = 'transparent'; paint(); }
+  else setTimeout(() => sweep(false, 1050), 180);
+}
+</script>
+</body>
+</html>
