@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>dubey.app: three developer-native 3D concepts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..600&family=Geist+Mono:wght@400;500&family=Sora:wght@300;400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@300,400,500,700&display=swap">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body{overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+canvas{display:block}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.mono{font:500 11px/1.5 'Geist Mono','JetBrains Mono',monospace;letter-spacing:.06em;text-transform:uppercase}
+.pad{padding-left:clamp(20px,4vw,64px);padding-right:clamp(20px,4vw,64px)}
+.dir{display:none}.dir.on{display:block}
+
+.review{position:fixed;inset:auto 0 16px;z-index:100;display:flex;justify-content:center;pointer-events:none}
+.review nav{pointer-events:auto;display:flex;gap:4px;padding:5px;border-radius:999px;background:rgba(22,22,26,.78);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border:1px solid rgba(255,255,255,.12);box-shadow:0 10px 40px rgba(0,0,0,.25);font:500 13px/1 system-ui,sans-serif}
+.review button{padding:10px 16px;border-radius:999px;color:rgba(255,255,255,.62);transition:background .25s,color .25s;white-space:nowrap}
+.review button[aria-selected=true]{background:#fff;color:#000}
+.review small{font:500 10px/1 'Geist Mono',monospace;opacity:.55;margin-right:6px}
+
+.stage{position:relative;height:100svh;min-height:640px;overflow:hidden}
+.stage>canvas{position:absolute;inset:0;width:100%;height:100%}
+.nav{position:absolute;inset:0 0 auto;z-index:3;display:flex;justify-content:space-between;align-items:center;padding-top:26px;font-size:14px}
+.nav ul{display:flex;gap:32px;list-style:none}
+.hero{position:absolute;z-index:3;left:0;bottom:clamp(36px,8vh,88px);max-width:640px}
+.notes{display:grid;grid-template-columns:repeat(4,1fr);gap:28px;padding-top:90px;padding-bottom:150px}
+.notes h4{margin-bottom:14px}
+.notes p,.notes li{font-size:15px;line-height:1.6}
+.notes ul{list-style:none;display:grid;gap:8px}
+.sw{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.sw i{width:54px;height:54px;border-radius:12px;border:1px solid rgba(128,128,128,.22)}
+.sample{padding-top:100px}
+.sample h2{margin:14px 0 40px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+
+/* ═══════════════ A · LATENT ═══════════════ */
+.latent{--bg:#080A10;--fg:#E9ECF5;--fg-2:#9AA1B4;--fg-3:#5E6478;--line:rgba(233,236,245,.09);--mint:#A8F0D4;--lav:#C9C2FF;
+  background:var(--bg);color:var(--fg);font-family:Satoshi,'Geist',sans-serif}
+.latent .stage{background:radial-gradient(1200px 700px at 65% 40%,#141A2B 0%,#0B0E17 45%,var(--bg) 100%)}
+.latent .nav ul a{color:var(--fg-2)}.latent .nav ul a:hover{color:var(--fg)}
+.l-ask{display:flex;align-items:center;gap:10px;padding:9px 10px 9px 16px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.03);
+  backdrop-filter:blur(12px);color:var(--fg-2);font-size:13px}
+.l-ask kbd{font:500 10px/1 'Geist Mono',monospace;padding:4px 7px;border-radius:6px;background:rgba(255,255,255,.07)}
+.latent h1{font:400 clamp(44px,6vw,88px)/1 Satoshi,sans-serif;letter-spacing:-.04em}
+.latent .hero p{margin:22px 0 30px;font-size:18px;line-height:1.6;color:var(--fg-2);max-width:500px}
+.latent .eyebrow{display:inline-flex;align-items:center;gap:10px;margin-bottom:22px;color:var(--fg-2);font-size:13px}
+.latent .eyebrow i{width:6px;height:6px;border-radius:50%;background:var(--mint);box-shadow:0 0 12px var(--mint)}
+.l-btns{display:flex;gap:12px}
+.l-btn{padding:13px 20px;border-radius:999px;font-size:14px;font-weight:500;transition:transform .5s cubic-bezier(.16,1,.3,1),background .3s}
+.l-btn.pri{background:var(--fg);color:var(--bg)}
+.l-btn.ghost{border:1px solid var(--line);background:rgba(255,255,255,.03)}
+.l-label{position:absolute;z-index:2;font:500 10px/1 'Geist Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--fg-2);pointer-events:none;white-space:nowrap;
+  padding:5px 8px;border-radius:6px;background:rgba(10,12,20,.55);border:1px solid var(--line);backdrop-filter:blur(6px);transition:opacity .3s}
+.l-sim{position:absolute;z-index:2;font:500 10px/1 'Geist Mono',monospace;color:var(--mint);pointer-events:none;opacity:0;transition:opacity .25s}
+.latent .sample h2{font:400 clamp(32px,3.8vw,52px)/1.05 Satoshi,sans-serif;letter-spacing:-.035em}
+.l-card{padding:26px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.01));min-height:220px;display:flex;flex-direction:column;justify-content:space-between;transition:border-color .4s,transform .6s cubic-bezier(.16,1,.3,1)}
+.l-card:hover{border-color:rgba(168,240,212,.35);transform:translateY(-4px)}
+.l-card h3{font:500 22px/1.2 Satoshi,sans-serif;letter-spacing:-.02em;margin-bottom:8px}
+.l-card p{color:var(--fg-2);font-size:15px;line-height:1.5}
+.latent .notes{color:var(--fg-2)}.latent .notes h4{color:var(--fg)}
+
+/* ═══════════════ B · WAFER ═══════════════ */
+.wafer{--bg:#ECEDF0;--fg:#14161A;--fg-2:#5D626C;--fg-3:#9196A0;--line:rgba(20,22,26,.1);
+  --iri:linear-gradient(100deg,#6F8BFF,#62D8E0 35%,#C9A7FF 65%,#FFB8A8);
+  background:var(--bg);color:var(--fg);font-family:Sora,sans-serif}
+.wafer .hero{max-width:700px}
+.wafer .stage{background:radial-gradient(1100px 760px at 62% 42%,#F7F8FA 0%,#ECEDF0 55%,#E2E4E8 100%)}
+.wafer .nav ul a{color:var(--fg-2)}
+.w-pill{padding:10px 18px;border-radius:999px;background:rgba(255,255,255,.65);border:1px solid var(--line);backdrop-filter:blur(10px);font-size:13px}
+.wafer h1{font:300 clamp(40px,5.2vw,78px)/1.02 Sora,sans-serif;letter-spacing:-.045em}
+.wafer h1 span{background:var(--iri);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:400}
+.wafer .hero p{margin:22px 0 30px;font-size:17px;line-height:1.65;color:var(--fg-2);max-width:480px}
+.w-btn{display:inline-flex;padding:14px 22px;border-radius:999px;font-size:14px;transition:transform .5s cubic-bezier(.16,1,.3,1),box-shadow .5s}
+.w-btn.pri{background:var(--fg);color:#fff;box-shadow:0 10px 30px rgba(20,22,26,.18)}
+.w-btn.pri:hover{transform:translateY(-2px)}
+.w-btn.ghost{border:1px solid var(--line);margin-left:10px;background:rgba(255,255,255,.5)}
+.w-spec{position:absolute;z-index:3;right:clamp(20px,4vw,64px);bottom:clamp(36px,8vh,88px);text-align:right;color:var(--fg-3);display:grid;gap:6px}
+.wafer .sample h2{font:300 clamp(32px,3.8vw,52px)/1.05 Sora,sans-serif;letter-spacing:-.04em}
+.w-card{padding:26px;border-radius:22px;background:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.9);box-shadow:0 1px 2px rgba(20,22,26,.04),0 20px 50px -20px rgba(20,22,26,.15);min-height:220px;
+  display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;transition:transform .6s cubic-bezier(.16,1,.3,1)}
+.w-card::before{content:"";position:absolute;inset:0;background:var(--iri);opacity:0;mix-blend-mode:soft-light;transition:opacity .6s}
+.w-card:hover{transform:translateY(-4px)}.w-card:hover::before{opacity:.55}
+.w-card h3{font:400 22px/1.2 Sora,sans-serif;letter-spacing:-.03em;margin-bottom:8px;position:relative}
+.w-card p{color:var(--fg-2);font-size:15px;line-height:1.55;position:relative}
+.wafer .notes{color:var(--fg-2)}.wafer .notes h4{color:var(--fg)}
+
+/* ═══════════════ C · GLYPH ═══════════════ */
+.glyph{--bg:#0E0E10;--fg:#EEEBE6;--fg-2:#97938C;--fg-3:#5D5A55;--line:rgba(238,235,230,.09);--mint:#9BE7C4;
+  background:var(--bg);color:var(--fg);font-family:Geist,sans-serif}
+.glyph .stage{background:radial-gradient(1000px 700px at 64% 45%,#18181B 0%,var(--bg) 70%)}
+.glyph .nav{font-family:'Geist Mono',monospace;font-size:13px}
+.glyph .nav ul a{color:var(--fg-2)}.glyph .nav ul a:hover{color:var(--fg)}
+.glyph .nav ul a::before{content:"./";color:var(--fg-3)}
+.glyph h1{font:300 clamp(44px,6vw,88px)/1 Geist,sans-serif;letter-spacing:-.045em}
+.glyph .prompt{font:400 14px/1 'Geist Mono',monospace;color:var(--fg-2);margin-bottom:24px;display:flex;gap:10px;align-items:center}
+.glyph .prompt b{color:var(--mint);font-weight:400}
+.glyph .caret{display:inline-block;width:8px;height:16px;background:var(--mint);animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.glyph .hero p{margin:22px 0 30px;font-size:17px;line-height:1.65;color:var(--fg-2);max-width:480px}
+.g-btn{display:inline-flex;gap:10px;padding:13px 20px;border-radius:10px;font:500 13px/1 'Geist Mono',monospace;transition:background .3s,transform .5s cubic-bezier(.16,1,.3,1)}
+.g-btn.pri{background:var(--fg);color:var(--bg)}
+.g-btn.ghost{border:1px solid var(--line);margin-left:10px}
+.g-btn kbd{opacity:.5}
+.glyph .sample h2{font:300 clamp(32px,3.8vw,52px)/1.05 Geist,sans-serif;letter-spacing:-.04em}
+.g-card{padding:24px;border-radius:14px;border:1px solid var(--line);background:#121214;min-height:220px;display:flex;flex-direction:column;justify-content:space-between;font-family:Geist,sans-serif;transition:border-color .4s}
+.g-card:hover{border-color:rgba(155,231,196,.4)}
+.g-card code{font:400 12px/1.6 'Geist Mono',monospace;color:var(--fg-3)}
+.g-card code b{color:var(--mint);font-weight:400}
+.g-card h3{font:400 22px/1.2 Geist,sans-serif;letter-spacing:-.03em;margin-bottom:8px}
+.g-card p{color:var(--fg-2);font-size:15px;line-height:1.5}
+.glyph .notes{color:var(--fg-2)}.glyph .notes h4{color:var(--fg)}
+
+@media (max-width:900px){
+  .nav ul{display:none}
+  .hero{right:0}
+  .cards,.notes{grid-template-columns:1fr}
+  .w-spec{display:none}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="review"><nav role="tablist" aria-label="Concepts">
+  <button role="tab" aria-selected="true" data-go="latent"><small>A</small>Latent</button>
+  <button role="tab" aria-selected="false" data-go="wafer"><small>B</small>Wafer</button>
+  <button role="tab" aria-selected="false" data-go="glyph"><small>C</small>Glyph</button>
+</nav></div>
+
+<!-- ═══════════════ A · LATENT ═══════════════ -->
+<main class="dir latent on" id="latent">
+  <section class="stage">
+    <canvas aria-hidden="true"></canvas>
+    <div class="labels" aria-hidden="true"></div>
+    <header class="nav pad"><span>Shubham Dubey</span><ul><li><a href="#">Work</a></li><li><a href="#">Experience</a></li><li><a href="#">About</a></li><li><a href="#">Contact</a></li></ul>
+      <span class="l-ask">Ask about my work <kbd>⌘K</kbd></span></header>
+    <div class="hero pad">
+      <div class="eyebrow"><i></i>Software engineer &amp; founder</div>
+      <h1>Shubham Dubey</h1>
+      <p>I design and build products end to end: backend systems, mobile apps and applied AI. Co-founder of CrediTouch, SDE Intern at COPIOUS.</p>
+      <div class="l-btns"><a class="l-btn pri" href="#">Selected work</a><a class="l-btn ghost" href="#">Résumé</a></div>
+    </div>
+  </section>
+  <section class="sample pad">
+    <span class="mono" style="color:var(--fg-3)">Selected work</span>
+    <h2>Nearest to what you are looking for.</h2>
+    <div class="cards">
+      <a class="l-card" href="#"><span class="mono" style="color:var(--mint)">Fintech · SaaS</span><div><h3>CrediTouch</h3><p>Accounts receivable automation for finance teams.</p></div></a>
+      <a class="l-card" href="#"><span class="mono" style="color:var(--mint)">API product</span><div><h3>GSTVerify</h3><p>GST verification as an API for developers.</p></div></a>
+      <a class="l-card" href="#"><span class="mono" style="color:var(--mint)">Mobile · Voice AI</span><div><h3>Tripple Double</h3><p>Voice-driven live scoring for basketball.</p></div></a>
+    </div>
+  </section>
+  <section class="notes pad">
+    <div><h4 class="mono">The idea</h4><p>The world as an AI model sees it: an embedding space. Soft clusters of points float in depth: backend, mobile, AI, security, product, web. Your cursor is a query. The nearest points light up and attention lines reach out to them.</p></div>
+    <div><h4 class="mono">Signature</h4><ul><li>Real depth of field: near and far points blur into soft bokeh</li><li>The cursor acts as a query vector, linking its top neighbours</li><li>⌘K is real semantic search: the camera flies to the answer</li></ul></div>
+    <div><h4 class="mono">Palette · type</h4><div class="sw"><i style="background:#080A10"></i><i style="background:#141A2B"></i><i style="background:#C9C2FF"></i><i style="background:#A8F0D4"></i></div><p>Midnight, soft lavender, mint · Satoshi, Geist Mono</p></div>
+    <div><h4 class="mono">How it's built</h4><p>One WebGL point cloud with a depth-of-field shader, plus a line pass for attention. About 3.6k points, light on any laptop.</p></div>
+  </section>
+</main>
+
+<!-- ═══════════════ B · WAFER ═══════════════ -->
+<main class="dir wafer" id="wafer">
+  <section class="stage">
+    <canvas aria-hidden="true"></canvas>
+    <header class="nav pad"><span>Shubham Dubey</span><ul><li><a href="#">Work</a></li><li><a href="#">Experience</a></li><li><a href="#">About</a></li><li><a href="#">Contact</a></li></ul><a class="w-pill" href="#">Get in touch</a></header>
+    <div class="hero pad">
+      <span class="mono" style="color:var(--fg-3)">Software engineer &amp; founder</span>
+      <h1 style="margin-top:20px">Shubham Dubey.<br><span>Built at every layer.</span></h1>
+      <p>I design and build products end to end: backend systems, mobile apps and applied AI. Co-founder of CrediTouch, SDE Intern at COPIOUS.</p>
+      <a class="w-btn pri" href="#">Selected work</a><a class="w-btn ghost" href="#">Résumé</a>
+    </div>
+    <div class="w-spec"><span class="mono">300 mm · Si ‹100›</span><span class="mono">Move to tilt the wafer</span></div>
+  </section>
+  <section class="sample pad">
+    <span class="mono" style="color:var(--fg-3)">Selected work</span>
+    <h2>Each one a die on the same wafer.</h2>
+    <div class="cards">
+      <a class="w-card" href="#"><span class="mono" style="color:var(--fg-3)">Fintech · SaaS</span><div><h3>CrediTouch</h3><p>Accounts receivable automation for finance teams.</p></div></a>
+      <a class="w-card" href="#"><span class="mono" style="color:var(--fg-3)">API product</span><div><h3>GSTVerify</h3><p>GST verification as an API for developers.</p></div></a>
+      <a class="w-card" href="#"><span class="mono" style="color:var(--fg-3)">Mobile · Voice AI</span><div><h3>Tripple Double</h3><p>Voice-driven live scoring for basketball.</p></div></a>
+    </div>
+  </section>
+  <section class="notes pad">
+    <div><h4 class="mono">The idea</h4><p>The most beautiful object in computing: a polished silicon wafer, before it is cut into chips. It floats in a calm, light studio. As you move, its surface sweeps through soft iridescent colour, the way real wafers do under light.</p></div>
+    <div><h4 class="mono">Signature</h4><ul><li>A physically shaded wafer: dies, scribe lines, notch and edge zone</li><li>Thin-film iridescence that follows your cursor</li><li>Each die catches the light slightly differently</li></ul></div>
+    <div><h4 class="mono">Palette · type</h4><div class="sw"><i style="background:#ECEDF0"></i><i style="background:#14161A"></i><i style="background:linear-gradient(135deg,#6F8BFF,#62D8E0,#C9A7FF,#FFB8A8)"></i><i style="background:#C7CBD2"></i></div><p>Porcelain, graphite, silicon iridescence · Sora</p></div>
+    <div><h4 class="mono">How it's built</h4><p>One analytic ray-traced shader (no geometry, no library). Sharp at any size, half resolution on phones.</p></div>
+  </section>
+</main>
+
+<!-- ═══════════════ C · GLYPH ═══════════════ -->
+<main class="dir glyph" id="glyph">
+  <section class="stage">
+    <canvas aria-hidden="true"></canvas>
+    <header class="nav pad"><span>shubham.dubey</span><ul><li><a href="#">work</a></li><li><a href="#">experience</a></li><li><a href="#">about</a></li><li><a href="#">contact</a></li></ul><span style="color:var(--fg-2)">⌘K</span></header>
+    <div class="hero pad">
+      <div class="prompt"><b>~</b> whoami <span class="caret"></span></div>
+      <h1>Shubham Dubey</h1>
+      <p>Software engineer and founder. I design and build products end to end: backend systems, mobile apps and applied AI.</p>
+      <a class="g-btn pri" href="#">view work <kbd>↵</kbd></a><a class="g-btn ghost" href="#">résumé.pdf</a>
+    </div>
+  </section>
+  <section class="sample pad">
+    <span class="mono" style="color:var(--fg-3)">Selected work</span>
+    <h2>Shipped, in production.</h2>
+    <div class="cards">
+      <a class="g-card" href="#"><code><b>import</b> creditouch</code><div><h3>CrediTouch</h3><p>Accounts receivable automation for finance teams.</p></div></a>
+      <a class="g-card" href="#"><code><b>import</b> gstverify</code><div><h3>GSTVerify</h3><p>GST verification as an API for developers.</p></div></a>
+      <a class="g-card" href="#"><code><b>import</b> tripple_double</code><div><h3>Tripple Double</h3><p>Voice-driven live scoring for basketball.</p></div></a>
+    </div>
+  </section>
+  <section class="notes pad">
+    <div><h4 class="mono">The idea</h4><p>A calm sculpture made of code. Real source text flows endlessly around a Möbius strip, the infinite loop, floating in soft depth. Where your cursor looks, the code wakes up and becomes bright and readable.</p></div>
+    <div><h4 class="mono">Signature</h4><ul><li>Every glyph is a real character, flowing along the strip</li><li>Soft depth: the far side fades and blurs</li><li>Attention: code brightens and resolves under the cursor</li></ul></div>
+    <div><h4 class="mono">Palette · type</h4><div class="sw"><i style="background:#0E0E10"></i><i style="background:#EEEBE6"></i><i style="background:#97938C"></i><i style="background:#9BE7C4"></i></div><p>Graphite, warm paper-white, soft mint · Geist, Geist Mono</p></div>
+    <div><h4 class="mono">How it's built</h4><p>A glyph atlas and one WebGL point pass. About 2k characters, updated each frame. No 3D library.</p></div>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fine = matchMedia('(pointer: fine)').matches;
+  const mouse = { x: -1e4, y: -1e4 };
+  addEventListener('pointermove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
+  const fontsReady = Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))]);
+
+  /* ── Shared WebGL helpers ── */
+  const compile = (gl, vs, fs) => {
+    const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(o)); return o; };
+    const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+    const u = new Proxy({}, { get: (c, k) => (c[k] ??= gl.getUniformLocation(p, k)) });
+    return { p, u, a: (n) => gl.getAttribLocation(p, n) };
+  };
+  const attrib = (gl, prog, name, size, stride, offset) => { const l = prog.a(name); if (l < 0) return; gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, size, gl.FLOAT, false, stride * 4, offset * 4); };
+  const loop = (el, step) => {
+    let on = false, vis = true, raf = 0;
+    const run = (now) => { raf = requestAnimationFrame(run); if (vis && !document.hidden) step(now / 1000); };
+    new IntersectionObserver(([e]) => { vis = e.isIntersecting; }).observe(el);
+    return { start() { if (!on) { on = true; raf = requestAnimationFrame(run); } }, stop() { on = false; cancelAnimationFrame(raf); } };
+  };
+  const sizeCanvas = (canvas, cap) => {
+    const dpr = Math.min(devicePixelRatio || 1, cap), w = canvas.clientWidth * dpr | 0, h = canvas.clientHeight * dpr | 0;
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    return dpr;
+  };
+  const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  const effects = {};
+
+  /* ═══════════════ A · LATENT: an embedding space you can query with the cursor ═══════════════ */
+  effects.latent = (() => {
+    const root = document.getElementById('latent'), stage = root.querySelector('.stage'), canvas = stage.querySelector('canvas');
+    const gl = canvas.getContext('webgl', { antialias: true, premultipliedAlpha: false });
+    if (!gl) return { start() {}, stop() {} };
+    const mobile = innerWidth < 700, N = mobile ? 1800 : 3600, K = 9;
+    const clusters = [
+      { name: 'backend', c: [-1.15, .35, .25], col: [.78, .82, 1] },
+      { name: 'mobile', c: [.95, .62, -.35], col: [.72, .97, .88] },
+      { name: 'applied ai', c: [.25, -.42, .85], col: [.88, .82, 1] },
+      { name: 'security', c: [1.3, -.62, -.8], col: [.8, .88, 1] },
+      { name: 'product', c: [-.45, -.85, -.7], col: [1, .88, .84] },
+      { name: 'web', c: [-1.35, -.25, -1.05], col: [.82, .92, 1] },
+    ];
+    const data = new Float32Array(N * 7), P = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) {
+      const inCluster = Math.random() < .86, k = clusters[i % clusters.length];
+      let x, y, z, col;
+      if (inCluster) { const s = .26; x = k.c[0] + gauss() * s; y = k.c[1] * .8 + gauss() * s * .75; z = k.c[2] + gauss() * s; col = k.col; }
+      else { x = (Math.random() - .5) * 4.4; y = (Math.random() - .5) * 2.6; z = (Math.random() - .5) * 3.4; col = [.75, .78, .9]; }
+      P.set([x, y, z], i * 3); data.set([x, y, z, ...col, Math.random()], i * 7);
+    }
+    const pts = compile(gl, `
+      attribute vec3 aPos; attribute vec3 aCol; attribute float aSeed; attribute float aHi;
+      uniform vec2 uRes, uC; uniform float uS, uRy, uRx, uDpr, uT;
+      varying vec4 vCol; varying float vBlur;
+      void main(){
+        vec3 p=aPos; p.y+=sin(uT*.4+aSeed*6.28)*.025;
+        float cy=cos(uRy), sy=sin(uRy), cx=cos(uRx), sx=sin(uRx);
+        float x1=p.x*cy+p.z*sy, z1=-p.x*sy+p.z*cy, y1=p.y*cx-z1*sx, z2=p.y*sx+z1*cx;
+        float f=3.6/(3.6+z2);
+        vec2 px=uC+vec2(x1,-y1)*uS*f;
+        gl_Position=vec4(px/uRes*2.-1.,0.,1.); gl_Position.y*=-1.;
+        float blur=clamp(abs(z2+.1)*.6-.08,0.,1.3);
+        gl_PointSize=(3.*f+blur*11.+aHi*5.)*uDpr;
+        vBlur=blur;
+        float a=(1./(1.+blur*2.4))*(.55+.45*aSeed)*1.15+aHi*.9;
+        vCol=vec4(mix(aCol,vec3(.66,.94,.83),aHi),a);
+      }`, `
+      precision mediump float; varying vec4 vCol; varying float vBlur;
+      void main(){
+        float d=length(gl_PointCoord-.5);
+        float core=mix(.12,.42,min(vBlur,1.));
+        float a=smoothstep(.5,core,d);
+        a=mix(a,a*(.7+.3*smoothstep(.36,.48,d)),min(vBlur,1.));
+        gl_FragColor=vec4(vCol.rgb,vCol.a*a);
+      }`);
+    const lines = compile(gl, `attribute vec2 aP; attribute float aA; varying float vA; void main(){ vA=aA; gl_Position=vec4(aP,0.,1.); }`,
+      `precision mediump float; varying float vA; void main(){ gl_FragColor=vec4(.66,.94,.83,vA); }`);
+    const vbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    const hiBuf = gl.createBuffer(), hi = new Float32Array(N), hiT = new Float32Array(N); gl.bindBuffer(gl.ARRAY_BUFFER, hiBuf); gl.bufferData(gl.ARRAY_BUFFER, hi, gl.DYNAMIC_DRAW);
+    const lineBuf = gl.createBuffer(), lineData = new Float32Array(K * 2 * 3 + K * 2 * 3);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+
+    // DOM labels for the clusters and for the top similarities
+    const labelBox = stage.querySelector('.labels');
+    const labels = clusters.map((c) => { const s = document.createElement('span'); s.className = 'l-label'; s.textContent = c.name; labelBox.appendChild(s); return s; });
+    const sims = Array.from({ length: 3 }, () => { const s = document.createElement('span'); s.className = 'l-sim'; labelBox.appendChild(s); return s; });
+
+    const cam = { ry: 0, rx: .22, mx: 0, my: 0 };
+    let W = 0, H = 0, dpr = 1;
+    const project = (x, y, z, ry, rx, C, S) => {
+      const cy = Math.cos(ry), sy = Math.sin(ry), cx = Math.cos(rx), sx = Math.sin(rx);
+      const x1 = x * cy + z * sy, z1 = -x * sy + z * cy, y1 = y * cx - z1 * sx, z2 = y * sx + z1 * cx, f = 3.6 / (3.6 + z2);
+      return [C[0] + x1 * S * f, C[1] - y1 * S * f, z2];
+    };
+    return loop(stage, (t) => {
+      dpr = sizeCanvas(canvas, 2); W = canvas.width; H = canvas.height; gl.viewport(0, 0, W, H);
+      const r = stage.getBoundingClientRect(), small = r.width < 900;
+      cam.mx += ((fine ? mouse.x / innerWidth - .5 : 0) - cam.mx) * .04; cam.my += ((fine ? mouse.y / innerHeight - .5 : 0) - cam.my) * .04;
+      const tt = reduced ? 0 : t;
+      const ry = tt * .045 + cam.mx * .5, rx = .22 + cam.my * .25;
+      const C = small ? [W * .5, H * .34] : [W * .64, H * .47], S = Math.min(W, H) * (small ? .3 : .3);
+      // Query: the cursor's top-K nearest points on screen
+      const qx = (mouse.x - r.left) * dpr, qy = (mouse.y - r.top) * dpr, inside = fine && qx > 0 && qy > 0 && qx < W && qy < H;
+      hiT.fill(0);
+      let top = [];
+      if (inside) {
+        const R2 = (170 * dpr) ** 2;
+        for (let i = 0; i < N; i++) {
+          const [sx2, sy2, z] = project(P[i * 3], P[i * 3 + 1], P[i * 3 + 2], ry, rx, C, S);
+          if (Math.abs(z + .1) > .8) continue; // only points near the focal plane are "readable"
+          const d2 = (sx2 - qx) ** 2 + (sy2 - qy) ** 2; if (d2 > R2) continue;
+          if (top.length < K) { top.push([d2, i, sx2, sy2]); top.sort((a, b) => a[0] - b[0]); }
+          else if (d2 < top[K - 1][0]) { top[K - 1] = [d2, i, sx2, sy2]; top.sort((a, b) => a[0] - b[0]); }
+        }
+        top.forEach(([, i]) => { hiT[i] = 1; });
+      }
+      for (let i = 0; i < N; i++) hi[i] += (hiT[i] - hi[i]) * .15;
+      // Points
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.useProgram(pts.p);
+      gl.bindBuffer(gl.ARRAY_BUFFER, vbo); attrib(gl, pts, 'aPos', 3, 7, 0); attrib(gl, pts, 'aCol', 3, 7, 3); attrib(gl, pts, 'aSeed', 1, 7, 6);
+      gl.bindBuffer(gl.ARRAY_BUFFER, hiBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, hi); attrib(gl, pts, 'aHi', 1, 1, 0);
+      gl.uniform2f(pts.u.uRes, W, H); gl.uniform2f(pts.u.uC, C[0], C[1]); gl.uniform1f(pts.u.uS, S);
+      gl.uniform1f(pts.u.uRy, ry); gl.uniform1f(pts.u.uRx, rx); gl.uniform1f(pts.u.uDpr, dpr); gl.uniform1f(pts.u.uT, tt);
+      gl.drawArrays(gl.POINTS, 0, N);
+      // Attention lines from the query to each neighbour, plus a faint chain between neighbours
+      if (top.length) {
+        const toClip = (x, y) => [x / W * 2 - 1, 1 - y / H * 2];
+        let o = 0; const q = toClip(qx, qy);
+        top.forEach(([d2, , sx2, sy2], k) => { const p = toClip(sx2, sy2), a = .9 * (1 - k / K * .6); lineData.set([q[0], q[1], a * .35, p[0], p[1], a], o); o += 6; });
+        for (let k = 1; k < top.length; k++) { const a = toClip(top[k - 1][2], top[k - 1][3]), b = toClip(top[k][2], top[k][3]); lineData.set([a[0], a[1], .18, b[0], b[1], .18], o); o += 6; }
+        gl.useProgram(lines.p); gl.bindBuffer(gl.ARRAY_BUFFER, lineBuf); gl.bufferData(gl.ARRAY_BUFFER, lineData.subarray(0, o), gl.DYNAMIC_DRAW);
+        attrib(gl, lines, 'aP', 2, 3, 0); attrib(gl, lines, 'aA', 1, 3, 2);
+        gl.drawArrays(gl.LINES, 0, o / 3);
+      }
+      // Labels
+      clusters.forEach((c, i) => {
+        const [x, y, z] = project(c.c[0], c.c[1] * .8 + .48, c.c[2], ry, rx, C, S);
+        labels[i].style.transform = `translate(${x / dpr}px,${y / dpr}px) translate(-50%,-50%)`;
+        labels[i].style.opacity = Math.max(.12, Math.min(1, 1.1 - Math.abs(z) * .7)).toFixed(2);
+      });
+      sims.forEach((s, k) => {
+        const hit = top[k * 3];
+        if (!hit) { s.style.opacity = 0; return; }
+        const sim = (.99 - Math.sqrt(hit[0]) / (170 * dpr) * .2 - k * .03).toFixed(2);
+        s.textContent = `cos ${sim}`; s.style.opacity = 1; s.style.transform = `translate(${hit[2] / dpr + 10}px,${hit[3] / dpr - 14}px)`;
+      });
+    });
+  })();
+
+  /* ═══════════════ B · WAFER: a ray-traced silicon wafer with thin-film iridescence ═══════════════ */
+  effects.wafer = (() => {
+    const stage = document.querySelector('#wafer .stage'), canvas = stage.querySelector('canvas');
+    const gl = canvas.getContext('webgl', { antialias: false, premultipliedAlpha: false });
+    if (!gl) return { start() {}, stop() {} };
+    const prog = compile(gl, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}', `
+      precision highp float;
+      uniform vec2 uRes, uM, uC; uniform float uT, uScale;
+      float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+      mat3 rotX(float a){ float c=cos(a),s=sin(a); return mat3(1.,0.,0.,0.,c,s,0.,-s,c); }
+      mat3 rotY(float a){ float c=cos(a),s=sin(a); return mat3(c,0.,-s,0.,1.,0.,s,0.,c); }
+      mat3 rotZ(float a){ float c=cos(a),s=sin(a); return mat3(c,s,0.,-s,c,0.,0.,0.,1.); }
+      vec3 env(vec3 r){
+        vec3 sky=mix(vec3(.80,.82,.86),vec3(1.),smoothstep(-.2,.8,r.y));
+        float box=exp(-pow(length(r.xy-vec2(.35,.62)),2.)*9.);
+        float box2=exp(-pow(length(r.xy-vec2(-.6,.3)),2.)*14.)*.5;
+        return sky*.86+vec3(1.)*(box+box2)*.75;
+      }
+      void main(){
+        vec2 uv=(gl_FragCoord.xy-uC)/uRes.y/uScale;
+        vec3 ro=vec3(0.,0.,3.4), rd=normalize(vec3(uv,-2.1));
+        mat3 R=rotX(-1.0+uM.y*.35)*rotY(uM.x*.45)*rotZ(uT*.035);
+        vec3 n=R*vec3(0.,0.,1.), ax=R*vec3(1.,0.,0.), ay=R*vec3(0.,1.,0.);
+        float dn=dot(rd,n);
+        float t=-dot(ro,n)/dn;
+        vec3 p=ro+rd*t; vec2 l=vec2(dot(p,ax),dot(p,ay));
+        float rad=1.;
+        float r=length(l);
+        bool hit=t>0. && r<rad && l.y>-rad*.975;
+        if(!hit){
+          // soft contact shadow on the backdrop, below the wafer
+          float sh=exp(-pow(length((uv-vec2(0.,-.62))*vec2(.62,2.6)),2.)*1.4)*.16;
+          gl_FragColor=vec4(vec3(0.08,.09,.11),sh); return;
+        }
+        float cell=.105; vec2 g=l/cell; vec2 id=floor(g), f=fract(g)-.5;
+        bool full=length((id+vec2(.5)+sign(id+vec2(.5))*.5)*cell)<rad*.93 && length((id+vec2(.5))*cell)<rad*.88;
+        float street=step(.455,max(abs(f.x),abs(f.y)));
+        float h=hash(id);
+        vec3 nn=n;
+        if(full && street<.5) nn=normalize(n+(ax*(h-.5)+ay*(hash(id+7.)-.5))*.025);
+        vec3 V=-rd; vec3 rf=reflect(rd,nn);
+        float ndv=clamp(dot(nn,V),0.,1.);
+        vec3 e=env(rf);
+        float fres=.06+.94*pow(1.-ndv,5.);
+        vec3 silver=vec3(.66,.68,.72)*e+fres*.25;
+        vec3 col=silver;
+        if(full && street<.5){
+          // circuitry inside each die
+          vec2 c=fract(g*6.+h*3.)-.5; float trace=step(.42,abs(c.x))+step(.42,abs(c.y));
+          vec2 blk=floor(g*3.+h*9.); float blockTone=hash(blk)*.06;
+          float th=1.15+h*.18+r*.55+uM.x*.35-uM.y*.25;
+          vec3 iri=.5+.5*cos(6.2831*(th*ndv*1.1+vec3(0.,.33,.67))); iri=mix(vec3(.78,.8,.86),iri,.5);
+          vec3 film=mix(silver,iri*e,.38+.1*h);
+          col=film*(1.-blockTone)-trace*.025;
+        } else if(!full){
+          col=silver*vec3(.97,.97,.99)+.02; // edge exclusion zone: bare polished silicon
+        } else {
+          col=silver*.86; // scribe lines
+        }
+        float rim=smoothstep(rad-.018,rad,r)+smoothstep(-rad*.975+.012,-rad*.975,l.y)*step(-rad*.99,l.y);
+        col=mix(col,vec3(.55,.57,.6)*e,clamp(rim,0.,1.)*.8);
+        gl_FragColor=vec4(col,1.);
+      }`);
+    gl.useProgram(prog.p);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    attrib(gl, prog, 'p', 2, 2, 0);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    const m = { x: 0, y: 0 };
+    return loop(stage, (t) => {
+      const dpr = sizeCanvas(canvas, innerWidth < 700 ? 1.25 : 1.75), W = canvas.width, H = canvas.height; gl.viewport(0, 0, W, H);
+      m.x += ((fine ? mouse.x / innerWidth - .5 : Math.sin(t * .3) * .3) - m.x) * .05;
+      m.y += ((fine ? mouse.y / innerHeight - .5 : Math.cos(t * .23) * .2) - m.y) * .05;
+      const small = W / dpr < 900;
+      gl.uniform2f(prog.u.uRes, W, H); gl.uniform2f(prog.u.uM, m.x, m.y); gl.uniform1f(prog.u.uT, reduced ? 0 : t);
+      gl.uniform2f(prog.u.uC, small ? W * .5 : W * .7, small ? H * .66 : H * .5); gl.uniform1f(prog.u.uScale, small ? Math.min(.66, W / H * .8) : .66);
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    });
+  })();
+
+  /* ═══════════════ C · GLYPH: code flowing around a Möbius strip ═══════════════ */
+  effects.glyph = (() => {
+    const stage = document.querySelector('#glyph .stage'), canvas = stage.querySelector('canvas');
+    const gl = canvas.getContext('webgl', { antialias: false, premultipliedAlpha: false });
+    if (!gl) return { start() {}, stop() {} };
+    const CODE = 'export async function build(idea) { const spec = await design(idea); return ship(test(spec)); } ' +
+      'while (curious) { learn(); make(); } type Product = { schema: Table[]; api: Route[]; app: Screen[] }; ' +
+      'const model = await embed(question); return nearest(model, k = 8); fn main() -> Result<(), Error> { scan(&repo)?; Ok(()) } ' +
+      'select * from ideas where shipped = true order by care desc; git commit -m "make it calm"; ';
+    const chars = [...new Set(CODE)], CI = Object.fromEntries(chars.map((c, i) => [c, i]));
+    const GC = 16, GR = Math.ceil(chars.length / GC), CELL = 64;
+    const atlas = document.createElement('canvas'); atlas.width = GC * CELL; atlas.height = GR * CELL;
+    const tex = gl.createTexture();
+    const mobile = innerWidth < 700, ROWS = mobile ? 9 : 12, COLS = mobile ? 104 : 150, N = ROWS * COLS;
+    const base = new Float32Array(N * 3), glyphIdx = new Float32Array(N), hi = new Float32Array(N), info = new Float32Array(N * 2);
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+      const i = r * COLS + c, u = c / COLS * Math.PI * 2, v = (r / (ROWS - 1) - .5) * .7;
+      const k = 1 + v * Math.cos(u / 2);
+      base.set([k * Math.cos(u), k * Math.sin(u), v * Math.sin(u / 2)], i * 3); info.set([r, c], i * 2);
+    }
+    const prog = compile(gl, `
+      attribute vec3 aPos; attribute float aG; attribute float aHi;
+      uniform vec2 uRes, uC; uniform float uS, uRy, uRx, uRz, uDpr, uGlyph;
+      varying float vG, vHi, vDepth;
+      void main(){
+        vec3 p=aPos;
+        float cz=cos(uRz), sz=sin(uRz); p=vec3(p.x*cz-p.y*sz, p.x*sz+p.y*cz, p.z);
+        float cy=cos(uRy), sy=sin(uRy), cx=cos(uRx), sx=sin(uRx);
+        float x1=p.x*cy+p.z*sy, z1=-p.x*sy+p.z*cy, y1=p.y*cx-z1*sx, z2=p.y*sx+z1*cx;
+        float f=3.4/(3.4+z2);
+        vec2 px=uC+vec2(x1,-y1)*uS*f;
+        gl_Position=vec4(px/uRes*2.-1.,0.,1.); gl_Position.y*=-1.;
+        gl_PointSize=uGlyph*f*uDpr*(1.+aHi*.25);
+        vG=aG; vHi=aHi; vDepth=clamp(z2*.45+.5,0.,1.);
+      }`, `
+      precision mediump float;
+      uniform sampler2D uAtlas; uniform vec2 uGrid;
+      varying float vG, vHi, vDepth;
+      void main(){
+        vec2 cell=vec2(mod(vG,uGrid.x),floor(vG/uGrid.x));
+        vec2 uv=(cell+gl_PointCoord)/uGrid;
+        float a=texture2D(uAtlas,uv).a;
+        float near=1.-vDepth;
+        vec3 col=mix(vec3(.93,.92,.9),vec3(.61,.9,.77),vHi);
+        float alpha=a*(.2+.62*near+vHi*.7);
+        gl_FragColor=vec4(col,alpha);
+      }`);
+    gl.useProgram(prog.p);
+    const posBuf = gl.createBuffer(), gBuf = gl.createBuffer(), hBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, posBuf); gl.bufferData(gl.ARRAY_BUFFER, base, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gBuf); gl.bufferData(gl.ARRAY_BUFFER, glyphIdx, gl.DYNAMIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, hBuf); gl.bufferData(gl.ARRAY_BUFFER, hi, gl.DYNAMIC_DRAW);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+    fontsReady.then(() => {
+      const x = atlas.getContext('2d'); x.clearRect(0, 0, atlas.width, atlas.height); x.fillStyle = '#fff';
+      x.font = `500 ${CELL * .66}px 'Geist Mono', 'JetBrains Mono', monospace`; x.textAlign = 'center'; x.textBaseline = 'middle';
+      chars.forEach((ch, i) => x.fillText(ch, (i % GC + .5) * CELL, ((i / GC | 0) + .54) * CELL));
+      gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    });
+    const cam = { mx: 0, my: 0 }, L = CODE.length;
+    return loop(stage, (t) => {
+      const dpr = sizeCanvas(canvas, 2), W = canvas.width, H = canvas.height; gl.viewport(0, 0, W, H);
+      const r = stage.getBoundingClientRect(), small = r.width < 900, tt = reduced ? 0 : t;
+      cam.mx += ((fine ? mouse.x / innerWidth - .5 : 0) - cam.mx) * .04; cam.my += ((fine ? mouse.y / innerHeight - .5 : 0) - cam.my) * .04;
+      const ry = .3 + cam.mx * .5, rx = .72 + cam.my * .3, rz = tt * .06;
+      const C = small ? [W * .5, H * .33] : [W * .66, H * .48], S = Math.min(W, H) * (small ? .3 : .34);
+      // Code flows along the strip; each row starts at a different point in the source.
+      const flow = Math.floor(tt * 7);
+      for (let i = 0; i < N; i++) glyphIdx[i] = CI[CODE[(info[i * 2 + 1] + info[i * 2] * 41 + flow) % L]];
+      // Attention: glyphs near the cursor (on the near side) brighten.
+      const qx = (mouse.x - r.left) * dpr, qy = (mouse.y - r.top) * dpr, R2 = (150 * dpr) ** 2;
+      const cz = Math.cos(rz), sz = Math.sin(rz), cy = Math.cos(ry), sy = Math.sin(ry), cx = Math.cos(rx), sx = Math.sin(rx);
+      for (let i = 0; i < N; i++) {
+        let target = 0;
+        if (fine) {
+          const bx = base[i * 3], by = base[i * 3 + 1], bz = base[i * 3 + 2];
+          const px = bx * cz - by * sz, py = bx * sz + by * cz;
+          const x1 = px * cy + bz * sy, z1 = -px * sy + bz * cy, y1 = py * cx - z1 * sx, z2 = py * sx + z1 * cx, f = 3.4 / (3.4 + z2);
+          const d2 = (C[0] + x1 * S * f - qx) ** 2 + (C[1] - y1 * S * f - qy) ** 2;
+          if (d2 < R2 && z2 < .2) target = 1 - d2 / R2;
+        }
+        hi[i] += (target - hi[i]) * .12;
+      }
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.useProgram(prog.p);
+      gl.bindBuffer(gl.ARRAY_BUFFER, posBuf); attrib(gl, prog, 'aPos', 3, 3, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, glyphIdx); attrib(gl, prog, 'aG', 1, 1, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, hBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, hi); attrib(gl, prog, 'aHi', 1, 1, 0);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(prog.u.uAtlas, 0); gl.uniform2f(prog.u.uGrid, GC, GR);
+      gl.uniform2f(prog.u.uRes, W, H); gl.uniform2f(prog.u.uC, C[0], C[1]); gl.uniform1f(prog.u.uS, S);
+      gl.uniform1f(prog.u.uRy, ry); gl.uniform1f(prog.u.uRx, rx); gl.uniform1f(prog.u.uRz, rz); gl.uniform1f(prog.u.uDpr, dpr);
+      gl.uniform1f(prog.u.uGlyph, (Math.PI * 2 / COLS) * S / dpr * 1.3);
+      gl.drawArrays(gl.POINTS, 0, N);
+    });
+  })();
+
+  /* ── Switcher ── */
+  const tabs = document.querySelectorAll('[data-go]');
+  const show = (id) => {
+    document.querySelectorAll('.dir').forEach((d) => d.classList.toggle('on', d.id === id));
+    tabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.go === id)));
+    Object.entries(effects).forEach(([k, fx]) => (k === id ? fx.start() : fx.stop()));
+    history.replaceState(null, '', '#' + id); scrollTo({ top: 0 });
+  };
+  tabs.forEach((t) => t.addEventListener('click', () => show(t.dataset.go)));
+  const start = location.hash.slice(1);
+  show(effects[start] ? start : 'latent');
+})();
+</script>
+</body>
+</html>
