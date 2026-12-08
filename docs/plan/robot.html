@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shubham Dubey · Software Engineer &amp; Founder</title>
+<meta name="description" content="Shubham Dubey: software engineer and founder. Backend systems, mobile apps and applied AI.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<style>
+/*
+  VOICE   cinematic and calm: a real machine in a dark studio, carrying your story.
+  IDEA    a courier robot hands each chapter of the portfolio to the visitor.
+  PICTURE a lit, reflective 3D robot holding glass panels of real, crisp HTML text.
+  COLOUR  studio black, ceramic white, one cyan for light and life, a touch of amber.
+  TYPE    Space Grotesk for names and titles, Inter for reading, JetBrains Mono for labels.
+*/
+:root{
+  --bg:#04060A; --fg:#EEF3FA; --fg-2:#9AA6B8; --fg-3:#5F6A7B; --line:rgba(160,210,255,.14);
+  --cyan:#69E0FF; --mint:#8CFFD0; --amber:#FFC46B;
+  --display:'Space Grotesk',Inter,system-ui,sans-serif; --body:Inter,system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;min-width:0}
+html{background:var(--bg);color:var(--fg);font:16px/1.55 var(--body);-webkit-font-smoothing:antialiased}
+html.three{scroll-snap-type:y mandatory}
+body{overflow-x:clip}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:3px;border-radius:8px}
+
+/* ── Stage ── */
+#stage{position:fixed;inset:0;z-index:0;display:none}
+html.three #stage{display:block}
+#stage canvas{display:block}
+#css{position:absolute;inset:0;pointer-events:none}
+#css .panel{pointer-events:auto}
+.track{display:none}
+html.three .track{display:block}
+.chap{height:100vh;height:100svh;scroll-snap-align:start}
+
+/* ── HUD ── */
+.hud{position:fixed;inset:0 0 auto;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:22px clamp(18px,3.5vw,52px);pointer-events:none}
+.hud>*{pointer-events:auto}
+.brand{display:flex;align-items:center;gap:10px;font:500 15px/1 var(--display)}
+.brand i{width:8px;height:8px;border-radius:50%;background:var(--cyan);box-shadow:0 0 12px var(--cyan)}
+.hud-r{display:flex;align-items:center;gap:18px}
+.chap-label{font:500 12px/1 var(--mono);color:var(--fg-3)}
+.chap-label b{font-weight:500;color:var(--fg)}
+.cv{display:inline-flex;align-items:center;height:38px;padding:0 16px;border-radius:10px;border:1px solid var(--line);font-size:14px;background:rgba(10,14,22,.5);backdrop-filter:blur(10px);transition:border-color .25s}
+.cv:hover{border-color:rgba(105,224,255,.5)}
+.rail{position:fixed;right:clamp(14px,2.4vw,34px);top:50%;transform:translateY(-50%);z-index:20;display:none;flex-direction:column;gap:6px}
+html.three .rail{display:flex}
+.rail button{display:flex;align-items:center;justify-content:flex-end;gap:12px;height:28px;font:500 12px/1 var(--mono);color:var(--fg-3)}
+.rail button span{opacity:0;transform:translateX(6px);transition:opacity .3s,transform .3s}
+.rail button:hover span,.rail button[aria-current=true] span{opacity:1;transform:none}
+.rail button[aria-current=true]{color:var(--fg)}
+.rail button i{width:8px;height:8px;border-radius:50%;border:1px solid var(--fg-3);transition:background .3s,border-color .3s,box-shadow .3s}
+.rail button[aria-current=true] i{background:var(--cyan);border-color:var(--cyan);box-shadow:0 0 10px var(--cyan)}
+.scroll-hint{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:20;display:none;align-items:center;gap:10px;font:500 12px/1 var(--mono);color:var(--fg-3);transition:opacity .5s}
+html.three .scroll-hint{display:flex}
+.scroll-hint i{width:1px;height:26px;background:linear-gradient(var(--cyan),transparent);animation:drip 1.8s ease-in-out infinite}
+@keyframes drip{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+/* ── Loader ── */
+.loader{position:fixed;inset:0;z-index:40;display:none;place-items:center;background:var(--bg);transition:opacity .6s,visibility .6s}
+html.loading .loader{display:grid}
+html.ready .loader{opacity:0;visibility:hidden}
+.loader div{text-align:center}
+.loader strong{display:block;font:500 28px/1 var(--display);letter-spacing:-.02em}
+.loader small{display:block;margin-top:14px;font:500 12px/1 var(--mono);color:var(--fg-3)}
+.loader em{display:block;width:180px;height:1px;margin:22px auto 0;background:rgba(255,255,255,.08);overflow:hidden}
+.loader em::after{content:"";display:block;height:100%;width:40%;background:var(--cyan);animation:load 1s ease-in-out infinite}
+@keyframes load{from{transform:translateX(-100%)}to{transform:translateX(260%)}}
+
+/* ── Panels: real HTML, held in 3D ── */
+.panels{padding:90px 16px 40px;display:grid;gap:22px;justify-items:center}
+html.three .panels{display:none}
+.panel{position:relative;width:min(820px,100%);padding:40px 46px 42px;border-radius:26px;color:var(--fg);
+  background:linear-gradient(165deg,rgba(22,29,42,.94),rgba(8,11,18,.96));border:1px solid rgba(160,215,255,.17);
+  box-shadow:0 0 0 1px rgba(0,0,0,.45),0 50px 120px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.07),0 0 80px rgba(80,200,255,.10);
+  backface-visibility:hidden;-webkit-backface-visibility:hidden}
+html.three .panel{width:min(820px,calc(100vw - 430px))}
+.panel::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(115deg,rgba(105,224,255,.08),transparent 28%,transparent 72%,rgba(160,140,255,.06))}
+.meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:26px;font:500 12px/1 var(--mono);color:var(--fg-3)}
+.meta b{font-weight:500;color:var(--cyan)}
+.meta .live{display:flex;align-items:center;gap:8px;color:var(--mint)}
+.meta .live i{width:6px;height:6px;border-radius:50%;background:var(--mint);box-shadow:0 0 8px var(--mint)}
+.panel h1{font:500 clamp(46px,6.2vw,86px)/.95 var(--display);letter-spacing:-.05em}
+.panel h2{font:500 clamp(30px,3.2vw,44px)/1.05 var(--display);letter-spacing:-.04em;text-wrap:balance}
+.lede{margin-top:20px;font-size:clamp(17px,1.4vw,20px);line-height:1.5;color:var(--fg-2);max-width:36ch}
+.lede b{font-weight:500;color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px}
+.btn{display:inline-flex;align-items:center;gap:10px;height:46px;padding:0 20px;border-radius:12px;font-size:15px;font-weight:500;transition:transform .4s cubic-bezier(.16,1,.3,1),border-color .25s,background .25s}
+.btn.pri{background:var(--fg);color:#05070B}
+.btn.pri:hover{transform:translateY(-2px)}
+.btn.ghost{border:1px solid rgba(255,255,255,.16)}
+.btn.ghost:hover{border-color:rgba(105,224,255,.55)}
+.now{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:24px;font-size:14.5px;color:var(--fg-2)}
+.now span{display:flex;align-items:center;gap:8px}
+.now span::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--cyan)}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:26px}
+.cell{padding:16px 16px 18px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.02)}
+.cell h3{font:500 12px/1 var(--mono);color:var(--cyan);margin-bottom:10px}
+.cell p{font-size:14.5px;line-height:1.55;color:var(--fg-2)}
+.body{margin-top:16px;font-size:16.5px;line-height:1.65;color:var(--fg-2);max-width:62ch}
+.body b{font-weight:500;color:var(--fg)}
+.list{margin-top:22px;display:grid;border-top:1px solid var(--line)}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 18px;padding:15px 0;border-bottom:1px solid var(--line)}
+.item h3{font:500 19px/1.25 var(--display);letter-spacing:-.02em}
+.item h3 small{font:400 14px/1 var(--body);color:var(--fg-3);margin-left:8px;letter-spacing:0}
+.item p{grid-column:1/-1;font-size:14.5px;line-height:1.5;color:var(--fg-2)}
+.item .when{font:500 12px/1.6 var(--mono);color:var(--fg-3);text-align:right;white-space:nowrap}
+.tag{display:inline-block;margin-left:8px;padding:3px 7px;border-radius:6px;border:1px solid rgba(140,255,208,.3);color:var(--mint);font:500 11px/1 var(--mono);vertical-align:3px}
+.mail{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:26px}
+.mail strong{font:500 clamp(24px,2.6vw,34px)/1.1 var(--display);letter-spacing:-.03em}
+.links{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.note{margin-top:22px;font-size:14px;color:var(--fg-3)}
+
+@media (max-width:900px),(max-aspect-ratio:19/20){
+  html.three .panel{width:min(400px,calc(100vw - 28px));padding:24px 22px 26px;border-radius:20px}
+  .meta{margin-bottom:16px}
+  .panel h1{font-size:44px}
+  .panel h2{font-size:26px}
+  .lede{font-size:16px;margin-top:14px}
+  .row{margin-top:20px}.btn{height:42px;padding:0 16px;font-size:14px}
+  .cols{grid-template-columns:1fr;gap:8px;margin-top:16px}.cell{padding:12px 14px}.cell h3{margin-bottom:6px}.cell p{font-size:13.5px}
+  .body{font-size:14.5px;margin-top:10px}
+  .item{padding:10px 0}.item h3{font-size:16px}.item p{font-size:13px}.item .xs-hide{display:none}
+  .mail strong{font-size:22px}
+  .hud .chap-label{display:none}
+  .rail{display:none!important}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html.three{scroll-snap-type:none}}
+</style>
+</head>
+<body>
+<div class="loader" aria-hidden="true"><div><strong>Shubham Dubey</strong><small>waking up the robot</small><em></em></div></div>
+<div id="stage" aria-hidden="true"><div id="css"></div></div>
+
+<header class="hud">
+  <a class="brand" href="#" data-go="0"><i></i>Shubham Dubey</a>
+  <div class="hud-r"><span class="chap-label"><b>01</b> / 05 · Home</span><a class="cv" href="#">Résumé</a></div>
+</header>
+<nav class="rail" aria-label="Chapters">
+  <button data-go="0"><span>Home</span><i></i></button>
+  <button data-go="1"><span>About</span><i></i></button>
+  <button data-go="2"><span>Work</span><i></i></button>
+  <button data-go="3"><span>Experience</span><i></i></button>
+  <button data-go="4"><span>Contact</span><i></i></button>
+</nav>
+<div class="scroll-hint" aria-hidden="true"><i></i>Scroll</div>
+
+<div class="panels">
+  <article class="panel" id="home" aria-label="Home">
+    <div class="meta"><span><b>01</b> Home</span><span class="live"><i></i>Open to work</span></div>
+    <h1>Shubham Dubey</h1>
+    <p class="lede">Software engineer and founder. I build products end to end: <b>backend systems, mobile apps and applied AI.</b></p>
+    <div class="now"><span>Co-founder &amp; CEO, CrediTouch</span><span>SDE Intern, COPIOUS</span></div>
+    <div class="row"><a class="btn pri" href="#" data-go="2">See my work <span aria-hidden="true">→</span></a><a class="btn ghost" href="#" data-go="4">Get in touch</a></div>
+  </article>
+
+  <article class="panel" id="about" aria-label="About">
+    <div class="meta"><span><b>02</b> About</span><span>IIIT Raichur · B.Tech CSE · 2027</span></div>
+    <h2>I take ideas from a blank page to production.</h2>
+    <p class="body">I co-founded <b>CrediTouch</b>, where I built the whole backend, and I run <b>GSTVerify</b>, a live API that developers pay for. At COPIOUS I build voice AI and video features for a sports app.</p>
+    <div class="cols">
+      <div class="cell"><h3>Backend</h3><p>Node.js, NestJS, Python, FastAPI, PostgreSQL, Redis, Supabase</p></div>
+      <div class="cell"><h3>Mobile &amp; web</h3><p>Flutter, BLoC, Next.js, React, TypeScript</p></div>
+      <div class="cell"><h3>Applied AI</h3><p>LLMs, local speech-to-text, voice interfaces, LLM code auditing</p></div>
+    </div>
+  </article>
+
+  <article class="panel" id="work" aria-label="Selected work">
+    <div class="meta"><span><b>03</b> Work</span><span>Selected projects</span></div>
+    <h2>Things I've built and shipped.</h2>
+    <div class="list">
+      <div class="item"><h3>CrediTouch <small class="xs-hide">Fintech · B2B SaaS</small></h3><span class="when">NestJS · Postgres</span><p>Accounts receivable automation: reminders on every channel, custom dunning and bank reconciliation.</p></div>
+      <div class="item"><h3>GSTVerify <span class="tag">Live</span></h3><span class="when">Python · FastAPI</span><p>GST verification as a public API for developers, with automated CAPTCHA solving.</p></div>
+      <div class="item"><h3>Tripple Double <small class="xs-hide">at COPIOUS</small></h3><span class="when">Flutter · Voice AI</span><p>Live basketball scoring by voice, using local LLMs and speech-to-text.</p></div>
+      <div class="item"><h3>CodeGuardian</h3><span class="when">Rust · LLMs</span><p>A security scanner that reads code as a graph and proves each finding in a sandbox.</p></div>
+    </div>
+  </article>
+
+  <article class="panel" id="experience" aria-label="Experience">
+    <div class="meta"><span><b>04</b> Experience</span><span>Most recent first</span></div>
+    <h2>Where I've worked.</h2>
+    <div class="list">
+      <div class="item"><h3>COPIOUS <small>SDE Intern</small></h3><span class="when">Jun 2026 – now</span><p>Voice AI live scoring and the video upload and transcoding pipeline for Tripple Double. Remote, Johannesburg.</p></div>
+      <div class="item"><h3>CrediTouch <small>Co-founder &amp; CEO</small></h3><span class="when">Jun 2026 – now</span><p>Designed and built the entire backend of an accounts receivable platform.</p></div>
+      <div class="item"><h3>Kartavya Technology <small>SDE Intern, Flutter</small></h3><span class="when">Jan 2025 – May 2026</span><p>Shipped three apps to the Play Store: Ophiz, Debtorz and Assetcop.</p></div>
+    </div>
+  </article>
+
+  <article class="panel" id="contact" aria-label="Contact">
+    <div class="meta"><span><b>05</b> Contact</span><span class="live"><i></i>Replies within a day</span></div>
+    <h2>Let's build something together.</h2>
+    <div class="mail"><strong>shubham@dubey.app</strong><button class="btn ghost" type="button" data-copy="shubham@dubey.app">Copy email</button></div>
+    <div class="links"><a class="btn ghost" href="https://linkedin.com/in/shubhamdubey772/">LinkedIn</a><a class="btn ghost" href="https://github.com/shubham-dub">GitHub</a><a class="btn ghost" href="https://x.com/Shubham_dubey4">X</a><a class="btn pri" href="#">Résumé</a></div>
+    <p class="note">Open to SDE and founding engineer roles. Remote, hybrid or on-site.</p>
+  </article>
+</div>
+
+<div class="track" aria-hidden="true"><section class="chap"></section><section class="chap"></section><section class="chap"></section><section class="chap"></section><section class="chap"></section></div>
+
+<script>
+// Copy buttons work in every mode
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-copy]'); if (!b) return;
+  try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copied'; } catch { b.textContent = b.dataset.copy; }
+  setTimeout(() => { b.textContent = 'Copy email'; }, 1800);
+});
+document.documentElement.classList.add('loading');
+</script>
+
+<script type="module">
+const html = document.documentElement;
+const fail = () => { html.classList.remove('loading', 'three'); };
+let THREE, CSS3DRenderer, CSS3DObject, RoomEnvironment, RoundedBoxGeometry, EffectComposer, RenderPass, UnrealBloomPass, OutputPass;
+try {
+  const c = document.createElement('canvas');
+  if (!(c.getContext('webgl2') || c.getContext('webgl'))) throw new Error('no webgl');
+  [THREE, { CSS3DRenderer, CSS3DObject }, { RoomEnvironment }, { RoundedBoxGeometry }, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, { OutputPass }] = await Promise.all([
+    import('three'), import('three/addons/renderers/CSS3DRenderer.js'), import('three/addons/environments/RoomEnvironment.js'),
+    import('three/addons/geometries/RoundedBoxGeometry.js'), import('three/addons/postprocessing/EffectComposer.js'),
+    import('three/addons/postprocessing/RenderPass.js'), import('three/addons/postprocessing/UnrealBloomPass.js'), import('three/addons/postprocessing/OutputPass.js'),
+  ]);
+} catch (err) { console.warn('3D unavailable, showing the flat page.', err); fail(); }
+
+if (THREE) {
+const { Vector3, Group, Mesh, Color } = THREE;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = (t) => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
+
+/* ═════════ Renderers ═════════ */
+html.classList.add('three');
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 760 ? 1.4 : 1.75));
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .92;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.prepend(renderer.domElement);
+const css = new CSS3DRenderer({ element: document.getElementById('css') });
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), .04).texture;
+scene.environmentIntensity = .55;
+scene.background = new Color(0x04060a);
+scene.fog = new THREE.FogExp2(0x04060a, .028);
+const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, .1, 200);
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), .7, .45, 1.35);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+/* ═════════ Studio: lights, floor, backdrop, dust ═════════ */
+const key = new THREE.DirectionalLight(0xfff4e8, 1.9); key.position.set(6, 9, 8); key.castShadow = true;
+key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 6; key.shadow.bias = -.0004;
+Object.assign(key.shadow.camera, { left: -14, right: 14, top: 12, bottom: -12, near: 1, far: 40 });
+scene.add(key);
+const rim = new THREE.DirectionalLight(0x6fdcff, 2.4); rim.position.set(-7, 5, -8); scene.add(rim);
+const fillL = new THREE.DirectionalLight(0x9a8cff, .7); fillL.position.set(-6, -2, 6); scene.add(fillL);
+scene.add(new THREE.HemisphereLight(0x8fb4ff, 0x05070a, .35));
+
+const floor = new Mesh(new THREE.PlaneGeometry(260, 260), new THREE.MeshStandardMaterial({ color: 0x07090d, roughness: .36, metalness: .65 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+// a faint engineering grid on the floor
+const gridTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+  x.strokeStyle = 'rgba(105,224,255,.35)'; x.lineWidth = 1.2; x.strokeRect(0, 0, 256, 256);
+  x.strokeStyle = 'rgba(105,224,255,.12)'; x.beginPath(); x.moveTo(128, 0); x.lineTo(128, 256); x.moveTo(0, 128); x.lineTo(256, 128); x.stroke();
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(52, 52); t.anisotropy = 8; return t;
+})();
+const grid = new Mesh(new THREE.PlaneGeometry(260, 260), new THREE.MeshBasicMaterial({ map: gridTex, transparent: true, opacity: .22, depthWrite: false, blending: THREE.AdditiveBlending }));
+grid.rotation.x = -Math.PI / 2; scene.add(grid);
+
+const backdrop = new Mesh(new THREE.SphereGeometry(90, 32, 16), new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, fog: false,
+  vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+  fragmentShader: `varying vec3 vP;
+    void main(){
+      float h = vP.y;
+      vec3 c = mix(vec3(.012,.016,.026), vec3(.02,.028,.05), smoothstep(-.1,.6,h));
+      c += vec3(.10,.42,.6) * exp(-pow((h+.02)*9.,2.)) * .12;
+      c += vec3(.35,.25,.7) * exp(-pow((h-.18)*5.,2.)) * .03;
+      gl_FragColor = vec4(c,1.);
+    }`,
+}));
+scene.add(backdrop);
+
+// distant light pillars for depth and parallax
+const pillars = new Group(); scene.add(pillars);
+for (let i = 0; i < 22; i++) {
+  const h = 6 + Math.random() * 14, m = new Mesh(new THREE.BoxGeometry(.06, h, .06), new THREE.MeshBasicMaterial({ color: new Color(.25, 1.1, 1.6).multiplyScalar(.9 + Math.random() * .9) }));
+  m.position.set((Math.random() - .5) * 70, h / 2 - 3, -20 - Math.random() * 26); pillars.add(m);
+}
+
+const dust = (() => {
+  const n = innerWidth < 760 ? 260 : 600, g = new THREE.BufferGeometry(), p = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) p.set([(Math.random() - .5) * 34, (Math.random() - .5) * 18, -12 + Math.random() * 18], i * 3);
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d');
+  const gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
+  const pts = new THREE.Points(g, new THREE.PointsMaterial({ size: .07, map: new THREE.CanvasTexture(c), color: 0x9fe6ff, transparent: true, opacity: .55, depthWrite: false, blending: THREE.AdditiveBlending }));
+  scene.add(pts); return pts;
+})();
+
+/* ═════════ The robot (original design, built from primitives) ═════════ */
+const M = {
+  ceramic: new THREE.MeshPhysicalMaterial({ color: 0xe9edf2, roughness: .3, clearcoat: 1, clearcoatRoughness: .1 }),
+  ceramic2: new THREE.MeshPhysicalMaterial({ color: 0xd5dbe3, roughness: .38, clearcoat: .8, clearcoatRoughness: .2 }),
+  graphite: new THREE.MeshStandardMaterial({ color: 0x23282f, roughness: .34, metalness: .92 }),
+  glass: new THREE.MeshPhysicalMaterial({ color: 0x020305, roughness: .05, metalness: .3, clearcoat: 1, clearcoatRoughness: .02 }),
+  glow: new THREE.MeshBasicMaterial({ color: new Color(.45, 2.6, 3.4) }),
+  glowSoft: new THREE.MeshBasicMaterial({ color: new Color(.25, 1.3, 1.8) }),
+  amber: new THREE.MeshBasicMaterial({ color: new Color(3.2, 1.6, .4) }),
+};
+const shadowed = (m) => { m.castShadow = true; return m; };
+
+const robot = (() => {
+  const root = new Group(), body = new Group(); root.add(body);
+  // torso: an egg-like ceramic shell
+  const prof = [[0, -.74], [.26, -.71], [.41, -.56], [.5, -.3], [.53, 0], [.51, .26], [.43, .45], [.26, .56], [0, .58]].map(([r, y]) => new THREE.Vector2(r, y));
+  const torso = shadowed(new Mesh(new THREE.LatheGeometry(prof, 64), M.ceramic)); body.add(torso);
+  const waist = new Mesh(new THREE.TorusGeometry(.5, .022, 12, 64), M.graphite); waist.rotation.x = Math.PI / 2; waist.position.y = -.3; body.add(waist);
+  // chest display with a live voice waveform
+  const screen = new Mesh(new RoundedBoxGeometry(.48, .24, .06, 4, .04), M.glass); screen.position.set(0, .1, .49); screen.rotation.x = -.06; body.add(screen);
+  const bars = [];
+  for (let i = 0; i < 9; i++) { const b = new Mesh(new THREE.BoxGeometry(.022, .14, .01), M.glow); b.position.set(-.16 + i * .04, .1, .525); body.add(b); bars.push(b); }
+  const coreRing = new Mesh(new THREE.TorusGeometry(.05, .01, 8, 32), M.amber); coreRing.position.set(.19, -.08, .5); body.add(coreRing);
+  // hover ring and thrust
+  const ringBase = shadowed(new Mesh(new THREE.TorusGeometry(.32, .07, 16, 64), M.graphite)); ringBase.rotation.x = Math.PI / 2; ringBase.position.y = -.82; body.add(ringBase);
+  const ringGlow = new Mesh(new THREE.TorusGeometry(.32, .028, 12, 64), M.glow); ringGlow.rotation.x = Math.PI / 2; ringGlow.position.y = -.87; body.add(ringGlow);
+  const thrustMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uT: { value: 0 }, uP: { value: .5 } },
+    vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+    fragmentShader: `varying vec2 vU; uniform float uT, uP;
+      void main(){
+        float a = pow(1. - vU.y, 1.6) * (.75 + .25 * sin(uT * 40. + vU.y * 30.));
+        a *= smoothstep(0., .25, 1. - abs(vU.x * 2. - 1.) * .0 ) * uP;
+        vec3 c = mix(vec3(.3, 1.6, 2.4), vec3(2.2, 2.6, 3.), pow(1. - vU.y, 6.));
+        gl_FragColor = vec4(c * a, a);
+      }`,
+  });
+  const thrust = new Mesh(new THREE.ConeGeometry(.27, 1.3, 32, 1, true), thrustMat); thrust.rotation.x = Math.PI; thrust.position.y = -1.5; body.add(thrust);
+  const thrustLight = new THREE.PointLight(0x69e0ff, 4, 4, 2); thrustLight.position.y = -1.2; body.add(thrustLight);
+  // neck and floating head
+  const neck = new Mesh(new THREE.CylinderGeometry(.08, .1, .16, 24), M.graphite); neck.position.y = .64; body.add(neck);
+  const neckRing = new Mesh(new THREE.TorusGeometry(.15, .016, 10, 48), M.glow); neckRing.rotation.x = Math.PI / 2; neckRing.position.y = .7; body.add(neckRing);
+  const head = new Group(); head.position.y = .98; body.add(head);
+  head.add(shadowed(new Mesh(new RoundedBoxGeometry(.94, .66, .76, 6, .22), M.ceramic)));
+  const visor = new Mesh(new RoundedBoxGeometry(.8, .44, .12, 5, .08), M.glass); visor.position.z = .34; head.add(visor);
+  const eyes = [-1, 1].map((s) => { const e = new Mesh(new THREE.CapsuleGeometry(.048, .08, 6, 16), M.glow); e.rotation.z = Math.PI / 2; e.position.set(s * .16, .02, .405); head.add(e); return e; });
+  [-1, 1].forEach((s) => {
+    const ear = new Mesh(new THREE.CylinderGeometry(.13, .13, .07, 32), M.graphite); ear.rotation.z = Math.PI / 2; ear.position.x = s * .49; head.add(ear);
+    const er = new Mesh(new THREE.TorusGeometry(.085, .012, 8, 32), s > 0 ? M.amber : M.glowSoft); er.rotation.y = Math.PI / 2; er.position.x = s * .53; head.add(er);
+  });
+  const ant = new Mesh(new THREE.CylinderGeometry(.012, .012, .26, 8), M.graphite); ant.position.set(.26, .44, -.12); head.add(ant);
+  const antTip = new Mesh(new THREE.SphereGeometry(.032, 16, 12), M.glow); antTip.position.set(.26, .58, -.12); head.add(antTip);
+
+  // arms with simple two-bone IK
+  const L1 = .5, L2 = .46;
+  const makeArm = (side) => {
+    const shoulder = new Group(); shoulder.position.set(side * .6, .3, 0); body.add(shoulder);
+    shoulder.add(shadowed(new Mesh(new THREE.SphereGeometry(.14, 24, 16), M.graphite)));
+    const upper = new Group(); shoulder.add(upper);
+    const um = shadowed(new Mesh(new THREE.CapsuleGeometry(.082, .3, 8, 20), M.ceramic)); um.position.y = -.25; upper.add(um);
+    const elbow = new Group(); elbow.position.y = -L1; upper.add(elbow);
+    elbow.add(shadowed(new Mesh(new THREE.SphereGeometry(.095, 20, 14), M.graphite)));
+    const fm = shadowed(new Mesh(new THREE.CapsuleGeometry(.092, .26, 8, 20), M.ceramic2)); fm.position.y = -.22; elbow.add(fm);
+    const cuff = new Mesh(new THREE.TorusGeometry(.075, .012, 8, 32), M.glowSoft); cuff.rotation.x = Math.PI / 2; cuff.position.y = -.4; elbow.add(cuff);
+    const hand = new Group(); hand.position.y = -L2; elbow.add(hand);
+    const palm = shadowed(new Mesh(new RoundedBoxGeometry(.15, .13, .075, 3, .03), M.graphite)); palm.position.y = -.05; hand.add(palm);
+    const fingers = [-.045, 0, .045].map((fx) => {
+      const f = new Group(); f.position.set(fx, -.11, 0); hand.add(f);
+      const fmsh = new Mesh(new THREE.CapsuleGeometry(.021, .06, 4, 10), M.graphite); fmsh.position.y = -.045; f.add(fmsh); return f;
+    });
+    const thumb = new Group(); thumb.position.set(-side * .08, -.06, .02); thumb.rotation.z = -side * .7; hand.add(thumb);
+    const tm = new Mesh(new THREE.CapsuleGeometry(.022, .05, 4, 10), M.graphite); tm.position.y = -.04; thumb.add(tm);
+    return { side, shoulder, upper, elbow, hand, fingers, thumb, pole: V(side * .55, -.35, -.75).normalize(), grip: 0 };
+  };
+  const arms = { neg: makeArm(-1), pos: makeArm(1) };
+  root.traverse((o) => { if (o.isMesh) o.userData.robot = true; });
+  scene.add(root);
+  return { root, body, head, eyes, bars, arms, thrust, thrustMat, thrustLight, ringGlow, neckRing, antTip, L1, L2 };
+})();
+
+const _t = V(), _d = V(), _u = V(), _e = V(), _q = new THREE.Quaternion(), DOWN = V(0, -1, 0);
+const solveArm = (arm, target) => {
+  const { L1, L2 } = robot;
+  _t.copy(target); arm.shoulder.worldToLocal(_t);
+  // shoulder space shares the robot's scale; convert lengths accordingly
+  let d = _t.length(); const reach = (L1 + L2) * .999; if (d > reach) { _t.multiplyScalar(reach / d); d = reach; } d = Math.max(d, .12);
+  _d.copy(_t).normalize();
+  const a1 = Math.acos(clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1));
+  _e.crossVectors(_d, arm.pole); if (_e.lengthSq() < 1e-6) _e.set(1, 0, 0); _e.normalize();
+  _u.copy(_d).applyAxisAngle(_e, a1);
+  arm.upper.quaternion.setFromUnitVectors(DOWN, _u);
+  const elbowPos = _u.clone().multiplyScalar(L1);
+  const fore = _t.clone().sub(elbowPos).normalize().applyQuaternion(_q.copy(arm.upper.quaternion).invert());
+  arm.elbow.quaternion.setFromUnitVectors(DOWN, fore);
+  arm.fingers.forEach((f, i) => { f.rotation.x = -arm.grip * (1.1 + i * .1); });
+  arm.thumb.rotation.x = -arm.grip * .9;
+};
+
+/* ═════════ Panels: real DOM in 3D space ═════════ */
+const ids = ['home', 'about', 'work', 'experience', 'contact'];
+const TITLES = ['Home', 'About', 'Work', 'Experience', 'Contact'];
+const panels = ids.map((id) => {
+  const el = document.getElementById(id), obj = new CSS3DObject(el), pivot = new Group();
+  pivot.rotation.order = 'YXZ'; pivot.add(obj); scene.add(pivot); return { el, obj, pivot };
+});
+
+/* ═════════ Layout: where everything rests, per chapter ═════════ */
+const CZ = 16;
+let L = {};
+const layout = () => {
+  const W = innerWidth, H = innerHeight, portrait = W / H < .95 || W < 900;
+  camera.fov = portrait ? 42 : 30; camera.aspect = W / H; camera.updateProjectionMatrix();
+  renderer.setSize(W, H); composer.setSize(W, H); css.setSize(W, H);
+  const Vh = 2 * CZ * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), Vw = Vh * W / H, S = Vh / H;
+  const toX = (px) => (px / W - .5) * Vw, toY = (py) => (.5 - py / H) * Vh;
+  const rs = portrait ? (H * .19 * S) / 2.4 : (H * .42 * S) / 2.4;
+  floor.position.y = grid.position.y = -Vh * .56;
+  const mounts = portrait ? ['top', 'top', 'top', 'top', 'top'] : ['left', 'left', 'right', 'top', 'left'];
+  const spec = panels.map((p, c) => {
+    const w = p.el.offsetWidth, h = p.el.offsetHeight, mount = mounts[c];
+    const robotPx = 1.85 * rs / S;
+    let k = 1, cx, cy, rotY = 0, rotX = 0, rsC = rs;
+    if (mount === 'top') {
+      const topRoom = portrait ? H * .27 : H * .34, maxH = H * .95 - topRoom;
+      k = Math.min(1, maxH / h);
+      cx = W / 2; cy = H * .955 - h * k / 2; rsC = portrait ? rs : rs * .78; rotX = -.04;
+    } else {
+      k = Math.min(1, (H * .8) / h);
+      const free = W - robotPx - W * .07;
+      const left = mount === 'left' ? W * .035 + robotPx + Math.max(0, (free - w) * .35) : W - W * .035 - robotPx - w - Math.max(0, (free - w) * .35);
+      cx = left + w / 2; cy = H * .53; rotY = mount === 'left' ? -.1 : .1;
+    }
+    const center = V(toX(cx), toY(cy), 0), Sw = S * k;
+    // hinge: the edge the robot holds
+    const off = mount === 'left' ? V(w / 2 * Sw, 0, 0) : mount === 'right' ? V(-w / 2 * Sw, 0, 0) : V(0, -h / 2 * Sw, 0);
+    const back = off.clone().negate().applyAxisAngle(V(0, 1, 0), rotY);
+    const hinge = center.clone().add(back);
+    const sign = mount === 'right' ? -1 : 1;
+    let robotPos, yaw;
+    const gripY = center.y + 36 * Sw;
+    if (mount === 'left') { robotPos = V(hinge.x - 1.0 * rsC, gripY - .02 * rsC, hinge.z - .25 * rsC); yaw = .32; }
+    else if (mount === 'right') { robotPos = V(hinge.x + 1.0 * rsC, gripY - .02 * rsC, hinge.z - .25 * rsC); yaw = -.32; }
+    else { robotPos = V(center.x, center.y + h / 2 * Sw + .48 * rsC, -.32 * rsC); yaw = 0; }
+    return { w, h, k, Sw, mount, off, hinge, rotY, rotX, sign, robotPos, yaw, rs: rsC };
+  });
+  L = { W, H, Vh, Vw, S, rs, portrait, spec };
+};
+
+/* ═════════ Choreography: everything is a function of progress p ═════════ */
+const STYLE = ['swap', 'jump', 'rise', 'flyby'];
+const placePanel = (c, { angle = 0, dx = 0, dy = 0, dz = 0, rx = 0, ry = 0, op = 1, show = true }) => {
+  const s = L.spec[c], p = panels[c];
+  p.obj.visible = show && op > .01;
+  if (!p.obj.visible) return;
+  p.obj.scale.setScalar(s.Sw); p.obj.position.copy(s.off);
+  p.pivot.position.set(s.hinge.x + dx, s.hinge.y + dy, s.hinge.z + dz);
+  const a = angle * s.sign;
+  p.pivot.rotation.set(s.rotX + rx + (s.mount === 'top' ? angle : 0), s.rotY + ry + (s.mount === 'top' ? 0 : a), 0);
+  p.el.style.opacity = op.toFixed(3);
+};
+const gripPoints = (c) => {
+  const s = L.spec[c], o = panels[c].obj; o.updateMatrixWorld(true);
+  const pts = {};
+  if (s.mount === 'left') pts.pos = o.localToWorld(V(-s.w / 2 + 20, 36, -10));
+  else if (s.mount === 'right') pts.neg = o.localToWorld(V(s.w / 2 - 20, 36, -10));
+  else { pts.neg = o.localToWorld(V(-72, s.h / 2 - 14, -10)); pts.pos = o.localToWorld(V(72, s.h / 2 - 14, -10)); }
+  return pts;
+};
+
+const pose = { pos: V(), scale: 1, yaw: 0, roll: 0, pitch: 0, spin: 0, thrust: .5, lookCam: 0, flash: 0 };
+const grips = [{}, {}]; // [{chapter, weight}] for neg/pos
+const camOff = { x: 0, y: 0, z: 0, yaw: 0, shake: 0 };
+let introT = reduced ? 1 : 0;
+
+const choreograph = (p, time) => {
+  const n = panels.length;
+  panels.forEach((_, c) => { panels[c].obj.visible = false; });
+  const k = Math.min(n - 1, Math.floor(p)), t = p - k;
+  Object.assign(camOff, { x: 0, y: 0, z: 0, yaw: 0, shake: 0 });
+  pose.roll = pose.pitch = pose.spin = 0; pose.thrust = .5; pose.lookCam = 0; pose.flash = 0;
+  const holds = [];
+  const A = L.spec[k];
+  if (k === n - 1 || t < 1e-3) {
+    // at rest
+    placePanel(k, {});
+    pose.pos.copy(A.robotPos); pose.scale = A.rs; pose.yaw = A.yaw;
+    holds.push([k, 1]);
+    if (introT < 1) intro(k);
+    return holds;
+  }
+  const B = L.spec[k + 1], style = STYLE[k];
+  pose.scale = lerp(A.rs, B.rs, ease(t)); pose.yaw = lerp(A.yaw, B.yaw, ease(t));
+  if (style === 'swap') {
+    // the robot folds the page shut on its hinge and opens the next one from the same hand
+    const e1 = ease(seg(t, 0, .5)), e2 = ease(seg(t, .5, 1));
+    if (t < .5) placePanel(k, { angle: 1.52 * e1, op: 1 - seg(t, .44, .5) }); else placePanel(k + 1, { angle: 1.52 * (1 - e2) });
+    pose.pos.copy(A.robotPos).lerp(B.robotPos, ease(t));
+    pose.roll = -.1 * Math.sin(Math.PI * t) * A.sign; pose.pitch = .12 * Math.sin(Math.PI * t);
+    pose.flash = Math.exp(-Math.pow((t - .5) * 9, 2));
+    camOff.z = -L.Vh * .045 * Math.sin(Math.PI * t);
+    holds.push([t < .5 ? k : k + 1, 1]);
+  } else if (style === 'jump') {
+    // it lets go, the page falls away, and the robot leaps across the screen with a twist
+    const f = ease(seg(t, 0, .5));
+    placePanel(k, { angle: 1.1 * f, dy: -L.Vh * .55 * f * f, rx: .5 * f, op: 1 - seg(t, .2, .5) });
+    placePanel(k + 1, { angle: 1.52 * (1 - ease(seg(t, .58, .98))) });
+    const e = ease(seg(t, .06, .72));
+    pose.pos.copy(A.robotPos).lerp(B.robotPos, e); pose.pos.y += L.Vh * .3 * Math.sin(Math.PI * e); pose.pos.z += 1.5 * Math.sin(Math.PI * e);
+    pose.spin = Math.PI * 2 * e; pose.pitch = -.35 * Math.sin(Math.PI * e);
+    pose.thrust = .5 + 2.4 * Math.exp(-Math.pow((t - .08) * 14, 2)) + 1.6 * Math.exp(-Math.pow((t - .7) * 12, 2)) + .9 * Math.sin(Math.PI * e);
+    const land = seg(t, .7, 1); camOff.shake = land > 0 ? (1 - land) * (1 - land) * .07 * L.Vh : 0;
+    holds.push([k, 1 - seg(t, 0, .1)], [k + 1, seg(t, .74, .88)]);
+  } else if (style === 'rise') {
+    // the camera swings around while the robot spirals up and the next page rises to meet it
+    const f = ease(seg(t, 0, .4));
+    placePanel(k, { angle: 1.52 * f, op: 1 - seg(t, .3, .4) });
+    const r = ease(seg(t, .25, .92));
+    placePanel(k + 1, { dy: -L.Vh * .95 * (1 - r), rx: 1.1 * (1 - r), op: seg(t, .25, .5) });
+    const e = ease(seg(t, .08, .8));
+    pose.pos.copy(A.robotPos).lerp(B.robotPos, e);
+    pose.pos.x += Math.sin(e * Math.PI * 2) * 1.4 * A.rs * (1 - e); pose.pos.z += Math.sin(e * Math.PI) * 2.2;
+    pose.spin = Math.PI * 2 * e; pose.thrust = .5 + 1.6 * Math.sin(Math.PI * e);
+    camOff.yaw = .42 * Math.sin(Math.PI * ease(t)) * (L.portrait ? .6 : 1);
+    holds.push([k, 1 - seg(t, 0, .12)], [k + 1, seg(t, .82, .95)]);
+  } else {
+    // flyby: it drops the page and flies straight at you, then back to say hello
+    const f = ease(seg(t, 0, .45));
+    placePanel(k, { dy: -L.Vh * .7 * f * f, rx: .7 * f, op: 1 - seg(t, .15, .45) });
+    const s = ease(seg(t, .42, 1));
+    placePanel(k + 1, { dx: L.Vw * .75 * (1 - s), ry: -.9 * (1 - s), op: seg(t, .42, .6) });
+    const e = seg(t, .04, .96), near = V(-L.Vw * .06, -L.Vh * .02, CZ - 5.2);
+    if (e < .5) pose.pos.copy(A.robotPos).lerp(near, ease(e * 2)); else pose.pos.copy(near).lerp(B.robotPos, ease((e - .5) * 2));
+    pose.lookCam = Math.sin(Math.PI * e); pose.thrust = .5 + 1.4 * Math.sin(Math.PI * e);
+    pose.spin = e > .5 ? Math.PI * 2 * ease((e - .5) * 2) : 0;
+    camOff.z = L.Vh * .05 * Math.sin(Math.PI * t);
+    holds.push([k, 1 - seg(t, 0, .08)], [k + 1, seg(t, .9, 1)]);
+  }
+  return holds;
+};
+
+const intro = (k) => {
+  // first load: the robot flies in from the bottom-left corner and unfolds the first page
+  const q = introT, A = L.spec[0];
+  const e = easeOut(seg(q, 0, .62));
+  const from = V(-L.Vw * .62, -L.Vh * .62, 3);
+  pose.pos.copy(from).lerp(A.robotPos, e); pose.pos.y += L.Vh * .12 * Math.sin(Math.PI * e);
+  pose.spin = -Math.PI * 2 * (1 - e); pose.thrust = .5 + 2.2 * (1 - e);
+  const u = ease(seg(q, .38, 1));
+  placePanel(0, { angle: 1.52 * (1 - u), op: seg(q, .38, .5) });
+};
+
+/* ═════════ Frame ═════════ */
+const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+addEventListener('pointermove', (e) => { mouse.tx = e.clientX / innerWidth * 2 - 1; mouse.ty = e.clientY / innerHeight * 2 - 1; }, { passive: true });
+let p = 0, last = performance.now(), blinkAt = 2, happyT = -9;
+const hudLabel = document.querySelector('.chap-label'), railBtns = [...document.querySelectorAll('.rail button')], hint = document.querySelector('.scroll-hint');
+let shownChapter = -1;
+
+const frame = (now) => {
+  requestAnimationFrame(frame);
+  const dt = Math.min(.05, (now - last) / 1000); last = now; const time = now / 1000;
+  if (introT < 1) introT = Math.min(1, introT + dt / 1.5);
+  const target = introT < 1 ? 0 : clamp(scrollY / innerHeight, 0, panels.length - 1);
+  p = reduced ? target : p + (target - p) * (1 - Math.exp(-dt * 4.2));
+  if (Math.abs(target - p) < .0004) p = target;
+  mouse.x += (mouse.tx - mouse.x) * .06; mouse.y += (mouse.ty - mouse.y) * .06;
+
+  const holds = choreograph(p, time);
+
+  // robot body
+  const R = robot;
+  const bob = reduced ? 0 : Math.sin(time * 1.7) * .05 * pose.scale;
+  R.root.position.copy(pose.pos); R.root.position.y += bob;
+  R.root.scale.setScalar(pose.scale);
+  const happy = clamp(1 - (time - happyT) / 1.1);
+  R.root.rotation.set(pose.pitch, pose.yaw + pose.spin + (happy > 0 ? Math.PI * 2 * ease(1 - happy) : 0), pose.roll + (reduced ? 0 : Math.sin(time * 1.1) * .03));
+  R.root.updateMatrixWorld(true);
+  // head follows the cursor, or the camera when close
+  const lookX = lerp(mouse.x * .55, 0, pose.lookCam), lookY = lerp(mouse.y * .3, -.1, pose.lookCam);
+  R.head.rotation.y += ((lookX - pose.yaw * .6) - R.head.rotation.y) * .1; R.head.rotation.x += (lookY - R.head.rotation.x) * .1;
+  R.head.position.y = .98 + (reduced ? 0 : Math.sin(time * 2.4) * .012);
+  if (time > blinkAt) { const b = (time - blinkAt) / .14; R.eyes.forEach((e) => { e.scale.x = b < 1 ? Math.max(.12, Math.abs(1 - 2 * b)) : 1; }); if (b >= 1) blinkAt = time + 2.5 + Math.random() * 3; }
+  R.eyes.forEach((e) => { e.position.y = .02 - (happy > 0 ? .02 : 0); });
+  R.bars.forEach((b, i) => { b.scale.y = .25 + .75 * Math.abs(Math.sin(time * (3 + i * .7) + i)) * (.5 + .5 * Math.sin(time * 1.3)); });
+  const th = pose.thrust + (reduced ? 0 : Math.sin(time * 9) * .05);
+  R.thrustMat.uniforms.uT.value = time; R.thrustMat.uniforms.uP.value = th;
+  R.thrust.scale.set(1, .6 + th * .55, 1); R.thrustLight.intensity = 1.2 + th * 4;
+  M.glow.color.setRGB(.45 + pose.flash * 2, 2.6 + pose.flash * 2, 3.4 + pose.flash);
+  R.antTip.scale.setScalar(1 + .3 * Math.sin(time * 4));
+
+  // hands: hold the page edges, or rest, or wave hello on the last page
+  const want = { neg: null, pos: null }, wgt = { neg: 0, pos: 0 };
+  holds.forEach(([c, w]) => { if (w <= 0 || !panels[c].obj.visible) return; const g = gripPoints(c); for (const s of ['neg', 'pos']) if (g[s] && w > wgt[s]) { want[s] = g[s]; wgt[s] = w; } });
+  const waving = p > panels.length - 1.02 && introT >= 1;
+  for (const s of ['neg', 'pos']) {
+    const arm = R.arms[s], side = arm.side;
+    let rest = V(side * .78, -.62, .2);
+    if (waving && !want[s]) rest = V(side * .92, .62 + Math.sin(time * 3) * .05, .25 + Math.sin(time * 7) * .12);
+    else if (pose.lookCam > .3) rest = V(side * 1.05, .1, .2); // arms out when it flies at you
+    R.root.localToWorld(rest);
+    const target = want[s] ? rest.lerp(want[s], ease(wgt[s])) : rest;
+    arm.grip += ((want[s] ? wgt[s] : 0) - arm.grip) * .2;
+    solveArm(arm, target);
+  }
+
+  // camera
+  const yaw = camOff.yaw + mouse.x * .035, shake = camOff.shake;
+  camera.position.set(Math.sin(yaw) * (CZ + camOff.z) + (shake ? (Math.random() - .5) * shake : 0), -mouse.y * .25 + (shake ? (Math.random() - .5) * shake : 0), Math.cos(yaw) * (CZ + camOff.z));
+  camera.lookAt(0, 0, 0);
+
+  // ambience
+  dust.rotation.y = time * .01; dust.position.y = Math.sin(time * .2) * .3;
+
+  composer.render(); css.render(scene, camera);
+
+  // HUD
+  const ch = Math.round(target);
+  if (ch !== shownChapter) {
+    shownChapter = ch;
+    hudLabel.innerHTML = `<b>0${ch + 1}</b> / 05 · ${TITLES[ch]}`;
+    railBtns.forEach((b, i) => b.setAttribute('aria-current', String(i === ch)));
+    hint.style.opacity = ch === 0 ? 1 : 0;
+  }
+};
+
+/* ═════════ Interaction ═════════ */
+const go = (c) => scrollTo({ top: c * innerHeight, behavior: reduced ? 'auto' : 'smooth' });
+document.addEventListener('click', (e) => { const g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); go(+g.dataset.go); } });
+// tap the robot and it does a happy spin
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+addEventListener('pointerdown', (e) => {
+  if (e.target.closest('.panel,.hud,.rail')) return;
+  ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
+  if (ray.intersectObject(robot.root, true).length) happyT = performance.now() / 1000;
+});
+
+const start = async () => {
+  await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1200))]);
+  css.setSize(innerWidth, innerHeight); css.render(scene, camera); // mounts the panels so they can be measured
+  panels.forEach((p) => { p.el.style.userSelect = 'text'; });
+  layout();
+  addEventListener('resize', layout);
+  requestAnimationFrame((t) => { last = t; frame(t); html.classList.add('ready'); html.classList.remove('loading'); });
+};
+start();
+}
+</script>
+</body>
+</html>
