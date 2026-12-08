@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
-import { BokehPass } from 'three/examples/jsm/postprocessing/BokehPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -173,7 +172,8 @@ export function createEngine(canvas: HTMLCanvasElement, opts: EngineOptions): En
   scene.add(packets);
 
   // ── post ──
-  const composer = new EffectComposer(renderer);
+  // multisampled target: crisp edges without blurring anything else
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: quality === 'low' ? 0 : 4 }));
   composer.addPass(new RenderPass(scene, camera));
   const clampPass = new ShaderPass({
     uniforms: { tDiffuse: { value: null } },
@@ -182,11 +182,8 @@ export function createEngine(canvas: HTMLCanvasElement, opts: EngineOptions): En
       'uniform sampler2D tDiffuse; varying vec2 vUv; void main() { vec4 c = texture2D(tDiffuse, vUv); bvec3 bad = bvec3(c.r != c.r || c.r > 6e4, c.g != c.g || c.g > 6e4, c.b != c.b || c.b > 6e4); if (any(bad)) c.rgb = vec3(0.); gl_FragColor = vec4(min(c.rgb, vec3(40.)), 1.); }',
   });
   composer.addPass(clampPass);
-  const bokeh = new BokehPass(scene, camera, { focus: 30, aperture: 0, maxblur: 0.007 });
-  bokeh.enabled = quality !== 'low';
-  const bokehU = bokeh.uniforms as Record<string, THREE.IUniform<number>>;
-  composer.addPass(bokeh);
-  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.55, 0.55, 0.92);
+  // no depth of field: the whole scene stays sharp
+  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.4, 0.4, 0.94);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
 
@@ -228,7 +225,6 @@ export function createEngine(canvas: HTMLCanvasElement, opts: EngineOptions): En
     composer.setPixelRatio(dpr);
     composer.setSize(w, h);
     bloom.resolution.set(w / 2, h / 2);
-    bokehU.aspect.value = w / h;
     camera.aspect = w / h;
     dirty = true;
   }
@@ -345,7 +341,7 @@ export function createEngine(canvas: HTMLCanvasElement, opts: EngineOptions): En
       deviceLevel[i] = approach(deviceLevel[i], t, dt, motion ? 6 : 40);
       deviceLift[i] = approach(deviceLift[i], hot, dt, motion ? 7 : 40);
       if (Math.abs(deviceLevel[i] - t) > 1e-3 || Math.abs(deviceLift[i] - hot) > 1e-3) changing = true;
-      const b = 0.42 + 0.58 * deviceLevel[i];
+      const b = 0.72 + 0.28 * deviceLevel[i];
       for (const m of d.screens) m.color.setScalar(b);
       d.halo.opacity = 0.15 * wRoute + 0.75 * deviceLift[i];
       d.group.position.y = d.base.y + ease(deviceLift[i]) * 1.4 + (motion ? Math.sin(time * 0.7 + i) * 0.08 : 0);
@@ -393,13 +389,12 @@ export function createEngine(canvas: HTMLCanvasElement, opts: EngineOptions): En
     }
 
     // ── camera ──
-    let { fov, dof } = shotAt(p);
+    let { fov } = shotAt(p);
     if (focusBlend > 0 && lastFocus) {
       const f = ease(focusBlend);
       tmpPos.lerp(tmpA.copy(v3(lastFocus.pos)), f);
       tmpTgt.lerp(tmpB.copy(v3(lastFocus.target)), f);
       fov += (lastFocus.fov - fov) * f;
-      dof += (lastFocus.dof - dof) * f;
     }
     const dist = tmpPos.distanceTo(tmpTgt);
     if (motion) {
@@ -427,8 +422,6 @@ export function createEngine(canvas: HTMLCanvasElement, opts: EngineOptions): En
     rim.position.copy(tmpTgt).add(tmpA.set(-40, 26, -34));
     rim.target.position.copy(tmpTgt);
 
-    bokehU.focus.value = dist;
-    bokehU.aperture.value = 0.0012 * dof * dof * (30 / Math.max(10, dist));
 
     if (dirty || changing) settle = 12;
     if (motion || settle > 0) {
@@ -445,13 +438,10 @@ export function createEngine(canvas: HTMLCanvasElement, opts: EngineOptions): En
     // adaptive resolution: keep the frame under ~30 ms
     frameAvg = frameAvg * 0.94 + dt * 1000 * 0.06;
     if (now - lastTune > 2000 && (motion || changing)) {
-      if (frameAvg > 30 && dpr > 0.75) {
-        dpr = Math.max(0.75, dpr - 0.25);
+      // never drop below one pixel per CSS pixel: a soft picture reads as blur
+      if (frameAvg > 30 && dpr > 1) {
+        dpr = Math.max(1, dpr - 0.25);
         resize();
-        lastTune = now;
-      } else if (frameAvg > 30 && bokeh.enabled) {
-        bokeh.enabled = false;
-        dirty = true;
         lastTune = now;
       } else if (frameAvg < 14 && dpr < maxDpr) {
         dpr = Math.min(maxDpr, dpr + 0.25);
@@ -536,7 +526,6 @@ export function createEngine(canvas: HTMLCanvasElement, opts: EngineOptions): En
       pmrem.dispose();
       composer.dispose();
       clampPass.dispose();
-      bokeh.dispose();
       bloom.dispose();
       renderer.dispose();
       renderer.forceContextLoss();

@@ -109,7 +109,8 @@ export function drawHome(cv: HTMLCanvasElement, c: WorldContent, photo: HTMLImag
   if (photo) {
     const s = Math.max((u * 92) / photo.width, ch / photo.height);
     const pw = photo.width * s, ph = photo.height * s;
-    x.drawImage(photo, u * 50 - pw / 2, top + ch / 2 - ph / 2, pw, ph);
+    // keep the face in frame: anchor the top of the photo, not its middle
+    x.drawImage(photo, u * 50 - pw / 2, top - ph * 0.06, pw, ph);
   }
   const fade = x.createLinearGradient(0, top + ch * 0.45, 0, top + ch);
   fade.addColorStop(0, 'rgba(6,8,11,0)');

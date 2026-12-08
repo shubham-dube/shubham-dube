@@ -100,20 +100,87 @@
   fill: var(--cyan);
 }
 
+/* the card that appears when you point at something in the scene */
 .tip {
   position: fixed;
   left: 0;
   top: 0;
   z-index: 20;
   pointer-events: none;
-  padding: 0.35rem 0.55rem;
-  border: 1px solid rgba(127, 230, 255, 0.4);
-  background: rgba(5, 6, 8, 0.85);
+  width: 20rem;
+  padding: 0.85rem 1rem 0.95rem;
+  border: 1px solid rgba(127, 230, 255, 0.35);
+  border-left: 2px solid var(--cyan);
+  background: rgba(7, 10, 13, 0.92);
+  backdrop-filter: blur(6px);
   color: var(--ink);
-  font: 500 0.6875rem/1.2 var(--mono);
-  letter-spacing: 0.04em;
   opacity: 0;
-  transition: opacity 120ms ease;
+  transition:
+    opacity 160ms ease,
+    transform 90ms linear;
+}
+.tip strong {
+  display: block;
+  font: 400 1.5rem/1.1 var(--serif);
+}
+.tip span {
+  display: block;
+  margin: 0.3rem 0 0.5rem;
+  font: 500 0.6875rem/1.4 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cyan);
+}
+.tip p {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* details that fade in when you point at, or tab into, the block they belong to.
+   Their space is always kept, so nothing on the page moves while you read. */
+@media (hover: hover) and (min-width: 900px) and (min-aspect-ratio: 21/20) {
+  .more {
+    opacity: 0;
+    translate: 0 4px;
+    transition:
+      opacity 320ms ease,
+      translate 420ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .panel:hover .more,
+  .panel:focus-within .more,
+  .xp > li[data-on] .more {
+    opacity: 1;
+    translate: 0 0;
+  }
+  /* in the experience band each card opens on its own */
+  .band .panel:hover .more,
+  .band .panel:focus-within .more {
+    opacity: 0;
+  }
+  .band .xp > li:hover .more,
+  .band .xp > li:focus-within .more,
+  .band .xp > li[data-on] .more {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+.statement {
+  font: 400 clamp(2.8rem, 4.6vw, 4.6rem) / 1 var(--serif);
+  letter-spacing: -0.01em;
+  margin: 0 0 1.25rem;
+  text-wrap: balance;
 }
 
 /* ── HUD ── */
@@ -898,9 +965,6 @@
   outline-offset: 3px;
 }
 
-.rest {
-  display: none;
-}
 
 /* ── wide screens: every chapter places its text around what the camera shows ── */
 @media (min-width: 900px) and (min-aspect-ratio: 21/20) {
@@ -941,12 +1005,11 @@
     width: auto;
     max-width: 28rem;
   }
-  .hero .name {
-    font-size: clamp(3.6rem, 7.6vw, 7.4rem);
+  .heroR .hint {
+    margin-top: 0.25rem;
   }
-  .last {
-    margin: calc(2.1rem + 1px) 0 1.5rem;
-  }
+  
+  
 
   /* 01, 04, 07: subject left, text right */
   .right {
@@ -1063,12 +1126,8 @@
     background: linear-gradient(180deg, transparent, rgba(5, 6, 8, 0.88) 3rem);
   }
   .leaders,
-  .ticks,
-  .last {
+  .ticks {
     display: none;
-  }
-  .rest {
-    display: inline;
   }
   .chapter {
     flex-direction: column;
@@ -1110,4 +1169,8 @@
   .pjStatus {
     display: none;
   }
+}
+
+.aboutMore {
+  margin-top: 1.5rem;
 }

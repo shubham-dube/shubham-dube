@@ -36,6 +36,23 @@ const rackLabel = (slug: string) => (rackOf(slug) >= 0 ? `Rack ${pad2(rackOf(slu
 
 type GlState = 'loading' | 'ready' | 'fallback';
 
+/** What the hover card says about a thing in the world. */
+function describe(hit: Pickable): { title: string; meta: string; body: string } | null {
+  if (hit.kind === 'project') {
+    const p = projectBySlug(hit.id);
+    if (!p) return null;
+    return { title: p.name, meta: `${statusLabel[p.status]} · ${formatPeriod(p.period)} · click to open`, body: p.tagline };
+  }
+  if (hit.kind === 'device') {
+    const x = experience.find((e) => e.id === hit.id);
+    if (!x) return null;
+    return { title: x.org, meta: `${x.role} · ${formatPeriod(x.period)}`, body: x.highlights[0] ?? x.summary };
+  }
+  const g = skillGroups[hit.index];
+  if (!g) return null;
+  return { title: g.label, meta: `Layer ${hit.index} of the stack`, body: g.skills.map((k) => k.name).join(' · ') };
+}
+
 export function RequestHome({ standalone = false }: { standalone?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<Engine | null>(null);
@@ -227,21 +244,19 @@ export function RequestHome({ standalone = false }: { standalone?: boolean }) {
       setPointed((prev) => (prev?.kind === hit?.kind && prev?.id === hit?.id ? prev : hit));
       const tip = tipRef.current;
       if (tip) {
-        const text =
-          hit?.kind === 'project'
-            ? `${projectBySlug(hit.id)?.name ?? hit.id} — click to open`
-            : hit?.kind === 'device'
-              ? `${experience.find((x) => x.id === hit.id)?.org ?? ''} — what I shipped there`
-            : hit?.kind === 'skill'
-              ? `${skillGroups[hit.index]?.label ?? ''}: ${skillGroups[hit.index]?.skills.map((k) => k.name).join(', ') ?? ''}`
-              : '';
-        if (text) {
-          tip.textContent = text;
-          tip.style.transform = `translate3d(${ev.clientX + 16}px, ${ev.clientY + 14}px, 0)`;
+        const card = hit ? describe(hit) : null;
+        if (card) {
+          const [t, m, b] = tip.children as unknown as HTMLElement[];
+          t.textContent = card.title;
+          m.textContent = card.meta;
+          b.textContent = card.body;
+          // keep the card on screen, on the side away from the edge
+          const flip = ev.clientX > window.innerWidth - 360;
+          tip.style.transform = `translate3d(${flip ? ev.clientX - 336 : ev.clientX + 18}px, ${Math.min(ev.clientY + 16, window.innerHeight - 180)}px, 0)`;
           tip.style.opacity = '1';
         } else tip.style.opacity = '0';
       }
-      document.body.style.cursor = hit?.kind === 'project' ? 'pointer' : '';
+      document.body.style.cursor = hit ? (hit.kind === 'project' ? 'pointer' : 'help') : '';
     };
     const onClick = (ev: MouseEvent) => {
       const e = engineRef.current;
@@ -280,6 +295,9 @@ export function RequestHome({ standalone = false }: { standalone?: boolean }) {
   const jobs = useMemo(() => DEVICES.map((d) => experience.find((x) => x.id === d.id)).filter((x) => x !== undefined), []);
   const campus = experience.filter((x) => x.kind === 'campus');
   const half = Math.ceil(skillGroups.length / 2);
+  // the headline as a short statement and the sentence that follows it
+  const [lead, ...restParts] = profile.headline.split(':');
+  const rest = restParts.join(':').trim().replace(/^./, (c) => c.toUpperCase());
   const openProject = open ? projectBySlug(open) : undefined;
   const year = new Date().getFullYear();
 
@@ -299,7 +317,11 @@ export function RequestHome({ standalone = false }: { standalone?: boolean }) {
           </g>
         ))}
       </svg>
-      <div ref={tipRef} className={s.tip} aria-hidden="true" />
+      <div ref={tipRef} className={s.tip} aria-hidden="true">
+        <strong />
+        <span />
+        <p />
+      </div>
 
       {/* HUD */}
       <header className={s.top}>
@@ -337,27 +359,21 @@ export function RequestHome({ standalone = false }: { standalone?: boolean }) {
 
       {/* ───────────── the chapters ───────────── */}
       <main id="main" className={s.main}>
-        {/* 00 · the name parts around the phone */}
+        {/* 00 · the phone carries my name; the words around it say what I do */}
         <section id="hello" ref={register(0)} className={`${s.chapter} ${s.hero}`} aria-labelledby="h-hello">
           <div className={`${s.panel} ${s.heroL}`} data-panel>
             <p className={s.kicker} data-r>
               <span className={s.kIdx}>00</span> {profile.role}
             </p>
-            <h1 id="h-hello" className={s.name} data-r>
-              <span className={s.first}>{profile.name.split(' ')[0]}</span>
-              <span className={s.rest}> {profile.name.split(' ').slice(1).join(' ')}</span>
+            <h1 id="h-hello" className={s.statement} data-r>
+              <span className={s.sr}>{profile.name}: </span>
+              {lead}
             </h1>
             <p className={s.lede} data-r>
-              {profile.headline}
-            </p>
-            <p className={s.hint} data-r>
-              Scroll to send a request through everything I build, or jump anywhere from the Index.
+              {rest}
             </p>
           </div>
           <div className={`${s.panel} ${s.heroR}`} data-panel>
-            <p className={`${s.name} ${s.last}`} aria-hidden="true" data-r>
-              {profile.name.split(' ').slice(1).join(' ')}
-            </p>
             <dl className={s.spec} data-r>
               <div>
                 <dt>Now</dt>
@@ -382,6 +398,9 @@ export function RequestHome({ standalone = false }: { standalone?: boolean }) {
                 Get in touch
               </a>
             </div>
+            <p className={s.hint} data-r>
+              Scroll to send a request through everything I build. Point at anything in the scene to read about it.
+            </p>
           </div>
         </section>
 
@@ -389,11 +408,9 @@ export function RequestHome({ standalone = false }: { standalone?: boolean }) {
         <section id="about" ref={register(1)} className={`${s.chapter} ${s.right}`} aria-labelledby="h-about">
           <div className={s.panel} data-panel>
             <ChapterHead i={1} id="h-about" title="About" place="You tapped. The request leaves your phone, and this is who it is going to meet." />
-            {profile.about.map((para, i) => (
-              <p key={i} className={s.body} data-r>
-                {para}
-              </p>
-            ))}
+            <p className={s.body} data-r>
+              {profile.about[0]}
+            </p>
             <dl className={s.metrics} data-r>
               {highlights.map((m) => (
                 <div key={m.label}>
@@ -405,6 +422,13 @@ export function RequestHome({ standalone = false }: { standalone?: boolean }) {
             <p className={s.note} data-r>
               {education[0].credential} · {education[0].school} · {formatPeriod(education[0].period)}
             </p>
+            <div className={`${s.more} ${s.aboutMore}`}>
+              {profile.about.slice(1).map((para, i) => (
+                <p key={i} className={s.body}>
+                  {para}
+                </p>
+              ))}
+            </div>
           </div>
         </section>
 
@@ -448,8 +472,10 @@ export function RequestHome({ standalone = false }: { standalone?: boolean }) {
                   <h3 className={s.xpRole}>
                     {x.org} <span>{x.role}</span>
                   </h3>
-                  <p className={s.xpSum}>{x.summary}</p>
-                  {x.highlights[0] && <p className={s.xpHi}>{x.highlights[0]}</p>}
+                  <div className={s.more}>
+                    <p className={s.xpSum}>{x.summary}</p>
+                    {x.highlights[0] && <p className={s.xpHi}>{x.highlights[0]}</p>}
+                  </div>
                 </li>
               ))}
             </ol>
@@ -689,7 +715,9 @@ function StartupEntry({ slug, onOpen }: { slug: string; onOpen: (s: string) => v
         {p.name}
       </h3>
       <p className={s.stTag}>{p.tagline}</p>
-      <p className={s.body}>{p.summary}</p>
+      <div className={s.more}>
+        <p className={s.body}>{p.summary}</p>
+      </div>
       {p.metrics && (
         <dl className={s.stMetrics}>
           {p.metrics.map((m) => (
