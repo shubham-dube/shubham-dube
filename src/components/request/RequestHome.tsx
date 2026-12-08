@@ -2,9 +2,9 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { Engine, Hover, Readout } from '@/experience/silicon/engine';
-import { chapters, type Vec3 } from '@/experience/silicon/chapters';
-import { bankRects, blocks, BUS_Z, busStations, centerOf } from '@/experience/silicon/floorplan';
+import type { Engine, Hover } from '@/experience/request/engine';
+import type { Pickable } from '@/experience/request/build';
+import { anchors, chapters, NODES, RACK_SLUGS, type Vec3 } from '@/experience/request/world';
 import {
   awards,
   education,
@@ -20,46 +20,41 @@ import {
   type Project,
 } from '@/content';
 import { formatPeriod, pad2 } from '@/lib/format';
-import { useChipScroll } from './useChipScroll';
-import s from './SiliconHome.module.css';
+import { useChapterScroll } from './useChapterScroll';
+import { worldContent } from './world-content';
+import s from './RequestHome.module.css';
 
-/** A line from a piece of text on the page to the place on the chip it describes. */
+/** A line from a piece of text on the page to the object in the world it describes. */
 interface Leader {
   key: string;
   to: Vec3;
 }
 
-const blockOf = (slug: string) => blocks.find((b) => b.project === slug);
-const anchorBlock = (id: string): Vec3 => {
-  const b = blocks.find((x) => x.id === id)!;
-  return centerOf(b.rect, 0.05);
-};
-const banks = bankRects();
-const anchorBank = (i: number): Vec3 => centerOf(banks[i], 0.05);
-const anchorStation = (id: string): Vec3 => [busStations[id], 0.05, BUS_Z];
+const rackOf = (slug: string) => RACK_SLUGS.indexOf(slug);
+const rackLabel = (slug: string) => (rackOf(slug) >= 0 ? `Rack ${pad2(rackOf(slug) + 1)}` : undefined);
 
 type GlState = 'loading' | 'ready' | 'fallback';
 
-export function SiliconHome({ standalone = false }: { standalone?: boolean }) {
+export function RequestHome({ standalone = false }: { standalone?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<Engine | null>(null);
   const [gl, setGl] = useState<GlState>('loading');
   const [motion, setMotion] = useState(true);
   const [menu, setMenu] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
-  const [hover, setHover] = useState<{ block?: string; bank?: number; station?: string; lead?: string }>({});
-  const [dieHover, setDieHover] = useState<string | null>(null);
+  const [hover, setHover] = useState<{ project?: string; skill?: number; node?: string }>({});
+  const [pointed, setPointed] = useState<Pickable | null>(null);
   const [wide, setWide] = useState(true);
 
   const pRef = useRef(0);
-  const { register, scrollTo, active } = useChipScroll(chapters.length, (p) => {
+  const { register, scrollTo, active } = useChapterScroll(chapters.length, (p) => {
     pRef.current = p;
     engineRef.current?.setProgress(p);
   });
 
   // ── motion preference: system setting first, then the reader's own choice ──
   useEffect(() => {
-    const stored = localStorage.getItem('sd1-motion');
+    const stored = localStorage.getItem('request-motion');
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- reading a browser-only preference once
     setMotion(stored ? stored === 'on' : !reduced);
@@ -70,7 +65,7 @@ export function SiliconHome({ standalone = false }: { standalone?: boolean }) {
   }, [motion]);
   const toggleMotion = () => {
     setMotion((m) => {
-      localStorage.setItem('sd1-motion', m ? 'off' : 'on');
+      localStorage.setItem('request-motion', m ? 'off' : 'on');
       return !m;
     });
   };
@@ -87,7 +82,7 @@ export function SiliconHome({ standalone = false }: { standalone?: boolean }) {
     };
   }, []);
 
-  // ── layout: text beside the chip, or text under it ──
+  // ── layout: text beside the scene, or text under it ──
   useEffect(() => {
     const q = () => {
       const w = window.innerWidth >= 900 && window.innerWidth / window.innerHeight > 1.05;
@@ -102,7 +97,6 @@ export function SiliconHome({ standalone = false }: { standalone?: boolean }) {
   // ── the readouts, leaders and labels are written straight to the DOM every frame ──
   const readRefs = useRef<Record<string, HTMLElement | null>>({});
   const leaderRefs = useRef<(SVGGElement | null)[]>([]);
-  const labelRefs = useRef<(HTMLElement | null)[]>([]);
   const tipRef = useRef<HTMLDivElement>(null);
   const leadersRef = useRef<Leader[]>([]);
   const wideRef = useRef(wide);
@@ -110,17 +104,13 @@ export function SiliconHome({ standalone = false }: { standalone?: boolean }) {
     wideRef.current = wide;
   }, [wide]);
 
-  const onFrame = useCallback((r: Readout) => {
+  const onFrame = useCallback((p: number) => {
     const e = engineRef.current;
     if (!e) return;
-    const rr = readRefs.current;
-    if (rr.mag) rr.mag.textContent = `${r.mag.toFixed(1)}×`;
-    if (rr.x) rr.x.textContent = `${Math.round(r.x).toString().padStart(5, ' ')}`;
-    if (rr.y) rr.y.textContent = `${Math.round(r.y).toString().padStart(5, ' ')}`;
-    if (rr.focus) rr.focus.textContent = `${r.focus.toFixed(2)} mm`;
-
     // leaders only once the camera has arrived, so nothing moves while you read
-    const settle = Math.max(0, 1 - Math.abs(r.p - Math.round(r.p)) * 5);
+    const settle = Math.max(0, 1 - Math.abs(p - Math.round(p)) * 5);
+    const st = readRefs.current.status;
+    if (st) st.textContent = settle > 0.95 ? (Math.round(p) >= 6 ? '200 OK' : 'Arrived') : 'In transit';
     const list = leadersRef.current;
     leaderRefs.current.forEach((g, i) => {
       if (!g) return;
@@ -143,15 +133,6 @@ export function SiliconHome({ standalone = false }: { standalone?: boolean }) {
       g.children[2].setAttribute('cy', String(sy));
     });
 
-    // silicon designators float on the blocks in the overview shots
-    const wLabels = Math.max(0, 1 - Math.abs(r.p - 1) * 1.6, 1 - Math.abs(r.p - 4) * 1.6) * (wideRef.current ? 1 : 0.85);
-    labelRefs.current.forEach((el, i) => {
-      if (!el) return;
-      const b = blocks[i];
-      const q = e.project(centerOf(b.rect, 0.05));
-      el.style.transform = `translate3d(${q.x}px, ${q.y}px, 0) translate(-50%, -50%)`;
-      el.style.opacity = q.visible ? String(wLabels) : '0';
-    });
   }, []);
 
   // ── start the engine only after the page is on screen, and only with WebGL ──
@@ -168,12 +149,12 @@ export function SiliconHome({ standalone = false }: { standalone?: boolean }) {
     let disposed = false;
     let engine: Engine | null = null;
     const start = () =>
-      import('@/experience/silicon/engine')
+      import('@/experience/request/engine')
         .then(({ createEngine }) => {
           if (disposed) return;
           engine = createEngine(canvas, {
             motion: document.documentElement.dataset.motion !== 'off',
-            profile: { name: profile.name, role: profile.role },
+            content: worldContent(),
             onFrame,
             onReady: () => setGl('ready'),
           });
@@ -192,16 +173,18 @@ export function SiliconHome({ standalone = false }: { standalone?: boolean }) {
     };
   }, [onFrame]);
 
-  // ── what the chip should emphasise ──
+  // ── what the world should emphasise ──
   useEffect(() => {
-    const blockId = hover.block ?? dieHover ?? undefined;
-    const h: Hover = { blocks: blockId ? [blockId] : [], bank: hover.bank ?? null, station: hover.station ?? null };
+    const h: Hover = {
+      project: hover.project ?? (pointed?.kind === 'project' ? pointed.id : null),
+      skill: hover.skill ?? (pointed?.kind === 'skill' ? pointed.index : null),
+      node: hover.node ?? null,
+    };
     engineRef.current?.setHover(h);
-  }, [hover, dieHover, gl]);
+  }, [hover, pointed, gl]);
 
   useEffect(() => {
-    const b = open ? blockOf(open) : undefined;
-    engineRef.current?.setFocus(b ? b.id : null);
+    engineRef.current?.setFocus(open);
   }, [open, gl]);
 
   // ── leaders for the chapter being read ──
@@ -209,20 +192,20 @@ export function SiliconHome({ standalone = false }: { standalone?: boolean }) {
     const L: Leader[] = [];
     const id = chapters[active].id;
     if (id === 'startup') {
-      L.push({ key: 'creditouch', to: anchorBlock('creditouch') }, { key: 'gstverify', to: anchorBlock('gstverify') });
-    } else if (id === 'experience' && hover.station) {
-      L.push({ key: `xp-${hover.station}`, to: anchorStation(hover.station) });
-    } else if (id === 'projects' && hover.block) {
-      L.push({ key: `pj-${hover.block}`, to: anchorBlock(hover.block) });
-    } else if (id === 'skills' && hover.bank !== undefined) {
-      L.push({ key: `sk-${hover.bank}`, to: anchorBank(hover.bank) });
+      L.push({ key: 'creditouch', to: anchors.server('creditouch') }, { key: 'gstverify', to: anchors.server('gstverify') });
+    } else if (id === 'experience' && hover.node) {
+      L.push({ key: `xp-${hover.node}`, to: anchors.node(hover.node) });
+    } else if (id === 'projects' && hover.project && rackOf(hover.project) >= 0) {
+      L.push({ key: `pj-${hover.project}`, to: anchors.rack(hover.project) });
+    } else if (id === 'skills' && hover.skill !== undefined) {
+      L.push({ key: `sk-${hover.skill}`, to: anchors.layer(hover.skill) });
     } else if (id === 'achievements') {
-      L.push({ key: 'art', to: anchorBlock('art') });
+      L.push({ key: 'resp', to: anchors.response() });
     }
     leadersRef.current = L;
   }, [active, hover]);
 
-  // ── pointing at the die itself ──
+  // ── pointing at things in the world ──
   useEffect(() => {
     const onMove = (ev: PointerEvent) => {
       const e = engineRef.current;
@@ -230,24 +213,23 @@ export function SiliconHome({ standalone = false }: { standalone?: boolean }) {
       e.setPointer((ev.clientX / window.innerWidth) * 2 - 1, (ev.clientY / window.innerHeight) * 2 - 1);
       const t = ev.target as HTMLElement | null;
       const overUi = t?.closest('[data-panel], a, button, [role="dialog"], nav, header');
-      let id: string | null = null;
-      if (!overUi && ev.pointerType === 'mouse') {
-        const hit = e.pick(ev.clientX, ev.clientY);
-        const b = hit.block ? blocks.find((x) => x.id === hit.block) : undefined;
-        if (b?.project) id = b.id;
-      }
-      setDieHover((prev) => (prev === id ? prev : id));
+      const hit = !overUi && ev.pointerType === 'mouse' ? e.pick(ev.clientX, ev.clientY) : null;
+      setPointed((prev) => (prev?.kind === hit?.kind && prev?.id === hit?.id ? prev : hit));
       const tip = tipRef.current;
       if (tip) {
-        if (id) {
-          const b = blocks.find((x) => x.id === id)!;
-          const pj = projectBySlug(b.project!);
-          tip.textContent = `${b.label} · ${pj?.name ?? ''} — click to open`;
+        const text =
+          hit?.kind === 'project'
+            ? `${projectBySlug(hit.id)?.name ?? hit.id} — click to open`
+            : hit?.kind === 'skill'
+              ? `${skillGroups[hit.index]?.label ?? ''}: ${skillGroups[hit.index]?.skills.map((k) => k.name).join(', ') ?? ''}`
+              : '';
+        if (text) {
+          tip.textContent = text;
           tip.style.transform = `translate3d(${ev.clientX + 16}px, ${ev.clientY + 14}px, 0)`;
           tip.style.opacity = '1';
         } else tip.style.opacity = '0';
       }
-      document.body.style.cursor = id ? 'pointer' : '';
+      document.body.style.cursor = hit?.kind === 'project' ? 'pointer' : '';
     };
     const onClick = (ev: MouseEvent) => {
       const e = engineRef.current;
@@ -255,8 +237,7 @@ export function SiliconHome({ standalone = false }: { standalone?: boolean }) {
       const t = ev.target as HTMLElement | null;
       if (t?.closest('[data-panel], a, button, [role="dialog"], nav, header')) return;
       const hit = e.pick(ev.clientX, ev.clientY);
-      const b = hit.block ? blocks.find((x) => x.id === hit.block) : undefined;
-      if (b?.project) setOpen(b.project);
+      if (hit?.kind === 'project') setOpen(hit.id);
     };
     window.addEventListener('pointermove', onMove, { passive: true });
     window.addEventListener('click', onClick);
@@ -284,14 +265,14 @@ export function SiliconHome({ standalone = false }: { standalone?: boolean }) {
     scrollTo(i, motion);
   };
 
-  const xpStations = useMemo(() => new Set(Object.keys(busStations)), []);
+  const stops = useMemo(() => new Set(NODES.map((n) => n.id)), []);
   const openProject = open ? projectBySlug(open) : undefined;
   const year = new Date().getFullYear();
 
   return (
     <div className={s.root} data-gl={gl} data-wide={wide ? '' : undefined}>
       <canvas ref={canvasRef} className={s.canvas} aria-hidden="true" />
-      {gl === 'fallback' && <DieDiagram />}
+      {gl === 'fallback' && <RouteDiagram />}
       <div className={s.scrim} aria-hidden="true" />
 
       {/* leaders and labels */}
@@ -304,25 +285,17 @@ export function SiliconHome({ standalone = false }: { standalone?: boolean }) {
           </g>
         ))}
       </svg>
-      <div className={s.labels} aria-hidden="true">
-        {blocks.map((b, i) => (
-          <span key={b.id} ref={(el) => void (labelRefs.current[i] = el)} className={s.label} style={{ opacity: 0 }}>
-            {b.label}
-            {b.project && <em>{projectBySlug(b.project)?.name}</em>}
-          </span>
-        ))}
-      </div>
       <div ref={tipRef} className={s.tip} aria-hidden="true" />
 
       {/* HUD */}
       <header className={s.top}>
         <a href="#hello" className={s.brand} onClick={(e) => (e.preventDefault(), go(0))}>
-          <span className={s.brandMark}>SD-1</span>
+          <span className={s.brandMark}>SD</span>
           <span className={s.brandName}>{profile.name}</span>
         </a>
         <p className={s.status} aria-live="polite">
           <span className={s.statusIdx}>{chapters[active].index}</span>
-          <span>{chapters[active].place}</span>
+          <span>{chapters[active].route}</span>
         </p>
         <div className={s.topRight}>
           <button type="button" className={s.hudBtn} onClick={toggleMotion} aria-pressed={!motion}>
@@ -334,7 +307,7 @@ export function SiliconHome({ standalone = false }: { standalone?: boolean }) {
               Résumé
             </Link>
           )}
-          <button type="button" className={s.hudBtn} onClick={() => setMenu(true)} aria-expanded={menu} aria-controls="sd1-index">
+          <button type="button" className={s.hudBtn} onClick={() => setMenu(true)} aria-expanded={menu} aria-controls="site-index">
             Index
           </button>
         </div>
@@ -360,20 +333,22 @@ export function SiliconHome({ standalone = false }: { standalone?: boolean }) {
 
       <dl className={s.readout} aria-hidden="true">
         <div>
-          <dt>Mag</dt>
-          <dd ref={(el) => void (readRefs.current.mag = el)}>1.0×</dd>
+          <dt>Request</dt>
+          <dd>{chapters[active].route}</dd>
         </div>
         <div>
-          <dt>X µm</dt>
-          <dd ref={(el) => void (readRefs.current.x = el)}>0</dd>
+          <dt>Hop</dt>
+          <dd>
+            {chapters[active].index} / {chapters[chapters.length - 1].index}
+          </dd>
         </div>
         <div>
-          <dt>Y µm</dt>
-          <dd ref={(el) => void (readRefs.current.y = el)}>0</dd>
+          <dt>Where</dt>
+          <dd>{chapters[active].place}</dd>
         </div>
         <div>
-          <dt>Focus</dt>
-          <dd ref={(el) => void (readRefs.current.focus = el)}>—</dd>
+          <dt>Status</dt>
+          <dd ref={(el) => void (readRefs.current.status = el)}>Arrived</dd>
         </div>
       </dl>
 
@@ -418,7 +393,7 @@ export function SiliconHome({ standalone = false }: { standalone?: boolean }) {
               </a>
             </div>
             <p className={s.hint} data-r>
-              This page is a processor. Scroll to open it, or jump anywhere from the Index.
+              Scroll to send a request through everything I build, or jump anywhere from the Index.
             </p>
           </div>
         </section>
@@ -426,7 +401,7 @@ export function SiliconHome({ standalone = false }: { standalone?: boolean }) {
         {/* 01 */}
         <section id="about" ref={register(1)} className={s.chapter} aria-labelledby="h-about">
           <div className={s.panel} data-panel>
-            <ChapterHead i={1} id="h-about" title="About" place="Lid off. The die underneath." />
+            <ChapterHead i={1} id="h-about" title="About" place="You tapped. The request leaves your phone, and this is who it is going to meet." />
             {profile.about.map((para, i) => (
               <p key={i} className={s.body} data-r>
                 {para}
@@ -452,7 +427,7 @@ export function SiliconHome({ standalone = false }: { standalone?: boolean }) {
         {/* 02 */}
         <section id="startup" ref={register(2)} className={s.chapter} aria-labelledby="h-startup">
           <div className={s.panel} data-panel>
-            <ChapterHead i={2} id="h-startup" title="Startup & product" place="Core 0 is the company. I/O 0 is the product people pay for." />
+            <ChapterHead i={2} id="h-startup" title="Startup & product" place="First stop: the servers I run. CrediTouch sends reminders on four channels; GSTVerify answers paid API calls." />
             <StartupEntry slug="creditouch" onOpen={setOpen} />
             <StartupEntry slug="gstverify" onOpen={setOpen} />
           </div>
@@ -461,18 +436,18 @@ export function SiliconHome({ standalone = false }: { standalone?: boolean }) {
         {/* 03 */}
         <section id="experience" ref={register(3)} className={s.chapter} aria-labelledby="h-experience">
           <div className={s.panel} data-panel>
-            <ChapterHead i={3} id="h-experience" title="Experience" place="Each role is a stop on the system bus." />
+            <ChapterHead i={3} id="h-experience" title="Experience" place="The route. Every team I have worked with is a stop on the way. Point at one to find it." />
             <ol className={s.xp}>
               {experience.map((x) => {
-                const station = xpStations.has(x.id) ? x.id : undefined;
+                const station = stops.has(x.id) ? x.id : undefined;
                 return (
                   <li
                     key={x.id}
                     data-r
                     data-lead={station ? `xp-${station}` : undefined}
-                    onPointerEnter={() => station && setHover({ station })}
+                    onPointerEnter={() => station && setHover({ node: station })}
                     onPointerLeave={() => setHover({})}
-                    onFocus={() => station && setHover({ station })}
+                    onFocus={() => station && setHover({ node: station })}
                     onBlur={() => setHover({})}
                     tabIndex={station ? 0 : undefined}
                   >
@@ -500,22 +475,21 @@ export function SiliconHome({ standalone = false }: { standalone?: boolean }) {
         {/* 04 */}
         <section id="projects" ref={register(4)} className={s.chapter} aria-labelledby="h-projects">
           <div className={s.panel} data-panel>
-            <ChapterHead i={4} id="h-projects" title="Projects" place="Every block on this die is something I built. Point at one." />
+            <ChapterHead i={4} id="h-projects" title="Projects" place="The data centre. Every rack runs something I built. Point at one, or open it." />
             <ol className={s.pj}>
               {flagshipProjects.map((p, i) => {
-                const b = blockOf(p.slug);
                 return (
-                  <li key={p.slug} data-r data-lead={b ? `pj-${b.id}` : undefined}>
+                  <li key={p.slug} data-r data-lead={`pj-${p.slug}`}>
                     <button
                       type="button"
                       className={s.pjBtn}
                       onClick={() => setOpen(p.slug)}
-                      onPointerEnter={() => b && setHover({ block: b.id })}
+                      onPointerEnter={() => setHover({ project: p.slug })}
                       onPointerLeave={() => setHover({})}
-                      onFocus={() => b && setHover({ block: b.id })}
+                      onFocus={() => setHover({ project: p.slug })}
                       onBlur={() => setHover({})}
                     >
-                      <span className={s.pjIdx}>{b?.label ?? pad2(i + 1)}</span>
+                      <span className={s.pjIdx}>{rackLabel(p.slug) ?? pad2(i + 1)}</span>
                       <span className={s.pjName}>{p.name}</span>
                       <span className={s.pjTag}>{p.tagline}</span>
                       <span className={s.pjStatus}>{statusLabel[p.status]}</span>
@@ -549,7 +523,7 @@ export function SiliconHome({ standalone = false }: { standalone?: boolean }) {
         {/* 05 */}
         <section id="skills" ref={register(5)} className={s.chapter} aria-labelledby="h-skills">
           <div className={s.panel} data-panel>
-            <ChapterHead i={5} id="h-skills" title="Technical skills" place="The cache: one bank per discipline. Only what I can defend in an interview." />
+            <ChapterHead i={5} id="h-skills" title="Technical skills" place="The stack every request runs on, one layer per discipline. Only what I can defend in an interview." />
             <div className={s.skills}>
               {skillGroups.map((g, i) => (
                 <div
@@ -558,13 +532,13 @@ export function SiliconHome({ standalone = false }: { standalone?: boolean }) {
                   data-r
                   data-lead={`sk-${i}`}
                   tabIndex={0}
-                  onPointerEnter={() => setHover({ bank: i })}
+                  onPointerEnter={() => setHover({ skill: i })}
                   onPointerLeave={() => setHover({})}
-                  onFocus={() => setHover({ bank: i })}
+                  onFocus={() => setHover({ skill: i })}
                   onBlur={() => setHover({})}
                 >
                   <h3>
-                    <span>B{i}</span> {g.label}
+                    <span>L{i}</span> {g.label}
                   </h3>
                   <ul>
                     {g.skills.map((k) => (
@@ -586,7 +560,7 @@ export function SiliconHome({ standalone = false }: { standalone?: boolean }) {
         {/* 06 */}
         <section id="achievements" ref={register(6)} className={s.chapter} aria-labelledby="h-achievements">
           <div className={s.panel} data-panel>
-            <ChapterHead i={6} id="h-achievements" title="Achievements" place="Engineers hide art in the corner of the die. This is mine." lead="art" />
+            <ChapterHead i={6} id="h-achievements" title="Achievements" place="200 OK. What came back from the work." lead="resp" />
             <ol className={s.awards}>
               {awards.map((a) => (
                 <li key={a.title + a.detail} data-r>
@@ -604,7 +578,7 @@ export function SiliconHome({ standalone = false }: { standalone?: boolean }) {
         {/* 07 */}
         <section id="contact" ref={register(7)} className={`${s.chapter} ${s.contact}`} aria-labelledby="h-contact">
           <div className={s.panel} data-panel>
-            <ChapterHead i={7} id="h-contact" title="Contact" place="Every pin leads somewhere. These ones lead to me." />
+            <ChapterHead i={7} id="h-contact" title="Contact" place="The response is back on your phone. It is me." />
             <p className={s.big} data-r>
               Building something that has to work? Let’s talk.
             </p>
@@ -632,7 +606,7 @@ export function SiliconHome({ standalone = false }: { standalone?: boolean }) {
               {profile.location} · {profile.availability.text}
             </p>
             <p className={s.foot}>
-              © {year} {profile.name}. The chip, the shaders and the code are hand-made.
+              © {year} {profile.name}. The scene, the shaders and the code are hand-made.
             </p>
           </div>
         </section>
@@ -640,7 +614,7 @@ export function SiliconHome({ standalone = false }: { standalone?: boolean }) {
 
       {/* index */}
       {menu && (
-        <div className={s.menu} id="sd1-index" role="dialog" aria-modal="true" aria-label="Index">
+        <div className={s.menu} id="site-index" role="dialog" aria-modal="true" aria-label="Index">
           <button type="button" className={s.close} onClick={() => setMenu(false)} autoFocus>
             Close
           </button>
@@ -682,11 +656,10 @@ function ChapterHead({ i, id, title, place, lead }: { i: number; id: string; tit
 function StartupEntry({ slug, onOpen }: { slug: string; onOpen: (s: string) => void }) {
   const p = projectBySlug(slug);
   if (!p) return null;
-  const b = blockOf(slug);
   return (
     <article className={s.startup} data-r>
       <p className={s.xpWhen}>
-        {b?.label} · {formatPeriod(p.period)} · {statusLabel[p.status]}
+        {p.context === 'founder' ? 'My startup' : 'My product'} · {formatPeriod(p.period)} · {statusLabel[p.status]}
       </p>
       <h3 className={s.stName} data-lead={slug}>
         {p.name}
@@ -717,7 +690,7 @@ function ProjectDrawer({ project: p, standalone, onClose }: { project: Project; 
     ref.current?.querySelector<HTMLElement>('button')?.focus();
     return () => prev?.focus?.();
   }, [p.slug]);
-  const b = blockOf(p.slug);
+  const rack = rackLabel(p.slug);
   return (
     <div className={s.drawerWrap} onClick={onClose}>
       <aside
@@ -733,7 +706,7 @@ function ProjectDrawer({ project: p, standalone, onClose }: { project: Project; 
           Close
         </button>
         <p className={s.kicker}>
-          {b ? <span className={s.kIdx}>{b.label}</span> : null} {formatPeriod(p.period)} · {statusLabel[p.status]}
+          {rack ? <span className={s.kIdx}>{rack}</span> : null} {formatPeriod(p.period)} · {statusLabel[p.status]}
         </p>
         <h2 id="drawer-title" className={s.dTitle}>
           {p.name}
@@ -824,19 +797,24 @@ function CopyButton({ text }: { text: string }) {
   );
 }
 
-/** Without WebGL the floorplan is still worth seeing: drawn flat, from the same data. */
-function DieDiagram() {
+/** Without WebGL the route is still worth seeing: drawn flat, stop by stop. */
+function RouteDiagram() {
+  const stops = chapters.map((c) => c.place);
   return (
-    <svg className={s.diagram} viewBox="-11 -11 22 22" aria-hidden="true">
-      <rect x="-10" y="-10" width="20" height="20" className={s.dgDie} />
-      {blocks.map((b) => (
-        <g key={b.id}>
-          <rect x={b.rect.x0} y={b.rect.z0} width={b.rect.x1 - b.rect.x0} height={b.rect.z1 - b.rect.z0} className={s.dgBlock} />
-          <text x={b.rect.x0 + 0.3} y={b.rect.z0 + 0.8} className={s.dgText}>
-            {b.label}
-          </text>
-        </g>
-      ))}
+    <svg className={s.diagram} viewBox="0 0 220 220" aria-hidden="true">
+      {stops.map((label, i) => {
+        const a = (i / stops.length) * Math.PI * 2 - Math.PI / 2;
+        const x = 110 + Math.cos(a) * 80, y = 110 + Math.sin(a) * 80;
+        return (
+          <g key={label}>
+            <circle cx={x} cy={y} r="4" className={s.dgNode} />
+            <text x={x} y={y + 14} className={s.dgText} textAnchor="middle">
+              {label}
+            </text>
+          </g>
+        );
+      })}
+      <circle cx="110" cy="110" r="80" className={s.dgRing} />
     </svg>
   );
 }

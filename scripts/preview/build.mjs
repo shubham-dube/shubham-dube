@@ -38,7 +38,7 @@ const html = `<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shubham Dubey — Founder & Software Engineer</title>
-<meta name="claude:search" content="A cinematic 3D developer portfolio built as a processor you open chapter by chapter. Scrolling lifts a laser-etched lid off a chip and moves a microscope camera over an iridescent silicon die whose blocks are projects, its bus is work experience and its cache banks are skills. Dark, datasheet-styled text with leader lines to the chip.">
+<meta name="claude:search" content="A cinematic 3D developer portfolio that follows one request from a tap on a phone through servers, a network route of past jobs, a data centre where each rack is a project, a stack of skills, and back to the phone as the contact screen. Dark, engineer-styled text with leader lines into the scene.">
 <meta name="description" content="Co-founder of CrediTouch and software engineer. A portfolio you open like a processor.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

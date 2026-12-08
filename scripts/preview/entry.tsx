@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client';
-import { SiliconHome } from '@/components/silicon/SiliconHome';
+import { RequestHome } from '@/components/request/RequestHome';
 
 document.documentElement.classList.add('js');
-createRoot(document.getElementById('root')!).render(<SiliconHome standalone />);
+createRoot(document.getElementById('root')!).render(<RequestHome standalone />);

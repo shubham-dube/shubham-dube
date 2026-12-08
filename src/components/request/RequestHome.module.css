@@ -1,4 +1,4 @@
-/* SD-1. A dark lab bench, a datasheet's typography, and one accent: the cyan of a lit trace. */
+/* One Request. A dark machine room, an engineer's typography, and one accent: the cyan of a request in flight. */
 
 .root {
   --bg: #050608;
@@ -60,19 +60,18 @@
   width: min(48vw, 80svh);
   opacity: 0.7;
 }
-.dgDie {
-  fill: #0e1116;
-  stroke: rgba(233, 182, 92, 0.6);
-  stroke-width: 0.06;
+.dgRing {
+  fill: none;
+  stroke: rgba(127, 230, 255, 0.35);
+  stroke-width: 0.6;
+  stroke-dasharray: 2 3;
 }
-.dgBlock {
-  fill: rgba(127, 230, 255, 0.04);
-  stroke: rgba(127, 230, 255, 0.45);
-  stroke-width: 0.05;
+.dgNode {
+  fill: var(--cyan);
 }
 .dgText {
   fill: var(--mute);
-  font: 0.55px var(--mono);
+  font: 7px var(--mono);
 }
 
 /* ── leaders, labels, tooltip ── */
@@ -103,33 +102,6 @@
 }
 .leadStart {
   fill: var(--cyan);
-}
-
-.labels {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 2;
-}
-.label {
-  position: absolute;
-  left: 0;
-  top: 0;
-  display: grid;
-  gap: 0.1rem;
-  font: 500 0.625rem/1.2 var(--mono);
-  letter-spacing: 0.08em;
-  color: rgba(236, 238, 241, 0.9);
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
-  white-space: nowrap;
-  text-align: center;
-  transition: opacity 200ms ease;
-}
-.label em {
-  font: 400 0.8125rem/1.1 var(--sans);
-  font-style: normal;
-  letter-spacing: 0;
-  color: var(--cyan);
 }
 
 .tip {
@@ -307,6 +279,7 @@
 .readout dd {
   margin: 0;
   min-width: 4.5ch;
+  white-space: nowrap;
 }
 
 /* ── chapters ── */
@@ -991,7 +964,6 @@
     background: linear-gradient(180deg, transparent, rgba(5, 6, 8, 0.88) 3rem);
   }
   .rail,
-  .labels,
   .leaders {
     display: none;
   }

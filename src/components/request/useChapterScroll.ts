@@ -19,7 +19,7 @@ export function chapterPosition(tops: number[], y: number, vh: number): number {
   return i + Math.max(0, Math.min(1, t));
 }
 
-export function useChipScroll(count: number, onProgress: (p: number) => void) {
+export function useChapterScroll(count: number, onProgress: (p: number) => void) {
   const sections = useRef<(HTMLElement | null)[]>([]);
   const [active, setActive] = useState(0);
   const cb = useRef(onProgress);
