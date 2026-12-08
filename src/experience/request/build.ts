@@ -7,8 +7,10 @@ import {
   LAYER_D,
   LAYER_W,
   layerPos,
-  NODES,
+  DEVICES,
   PATH,
+  RAIL,
+  RAIL_TOP,
   PHONE,
   PHONE_D,
   PHONE_H,
@@ -25,6 +27,7 @@ import {
   TAP_LOCAL,
 } from './world';
 import * as T from './textures';
+import * as S from './screens';
 
 /**
  * Builds the world: the phone, the servers, the route, the data centre, the
@@ -32,7 +35,7 @@ import * as T from './textures';
  */
 
 export interface Pickable {
-  kind: 'project' | 'skill';
+  kind: 'project' | 'skill' | 'device';
   id: string;
   index: number;
 }
@@ -42,12 +45,14 @@ export interface World {
   phone: THREE.Group;
   screen: THREE.MeshBasicMaterial;
   screens: { home: THREE.Texture; response: THREE.Texture };
+  /** The canvas behind the home screen, redrawn once the portrait loads. */
+  homeCanvas: HTMLCanvasElement;
   tapRing: THREE.Mesh;
   curve: THREE.CatmullRomCurve3;
   wire: THREE.MeshBasicMaterial;
   servers: { slug: string; group: THREE.Group; glow: THREE.MeshStandardMaterial }[];
   channelBeams: { curve: THREE.CatmullRomCurve3; dot: THREE.Mesh; mat: THREE.MeshBasicMaterial }[];
-  nodes: { id: string; group: THREE.Group; ring: THREE.MeshBasicMaterial; plate: THREE.MeshStandardMaterial }[];
+  devices: { id: string; group: THREE.Group; base: THREE.Vector3; screens: THREE.MeshBasicMaterial[]; halo: THREE.MeshBasicMaterial }[];
   racks: { slug: string; group: THREE.Group; door: THREE.MeshStandardMaterial; strip: THREE.MeshBasicMaterial; base: THREE.Vector3 }[];
   layers: { group: THREE.Group; edge: THREE.LineBasicMaterial; slab: THREE.MeshPhysicalMaterial; base: THREE.Vector3 }[];
   pickables: THREE.Object3D[];
@@ -84,7 +89,8 @@ export function buildWorld(c: T.WorldContent, hi: boolean): World {
   phone.add(body);
   // screen and glass
   const screenGeo = keep(shapeGeo(roundedRect(PHONE_W - 0.34, PHONE_H - 0.34, 0.98), PHONE_W - 0.34, PHONE_H - 0.34));
-  const home = keep(T.phoneHome(c));
+  const homeT = T.phoneHome(c);
+  const home = keep(homeT.texture);
   const response = keep(T.phoneResponse(c));
   const screen = keep(new THREE.MeshBasicMaterial({ map: home, color: 0xdddddd }));
   const scr = new THREE.Mesh(screenGeo, screen);
@@ -170,26 +176,95 @@ export function buildWorld(c: T.WorldContent, hi: boolean): World {
     return { curve: bc, dot, mat };
   });
 
-  // ── the route: one stop per team ──
-  const nodes = NODES.map((n) => {
-    const info = c.nodes.find((x) => x.id === n.id) ?? { org: n.id, role: '', years: '' };
+  // ── experience: what I shipped at each job, on a dated rail ──
+  const railLen = RAIL.x1 - RAIL.x0, railH = 3, railD = 8;
+  const plinth = new THREE.Mesh(keep(new RoundedBoxGeometry(railLen, railH, railD, 2, 0.2)), metal);
+  plinth.position.set((RAIL.x0 + RAIL.x1) / 2, RAIL_TOP - railH / 2, RAIL.z);
+  plinth.receiveShadow = true;
+  group.add(plinth);
+  const strip = new THREE.Mesh(
+    keep(new THREE.PlaneGeometry(railLen - 0.6, railH - 0.4)),
+    keep(
+      new THREE.MeshBasicMaterial({
+        map: keep(S.railStrip(DEVICES.map((d) => {
+          const n = c.nodes.find((x) => x.id === d.id);
+          return { x: d.pos[0], title: n?.org ?? d.id, sub: n?.years ?? '' };
+        }), RAIL.x0, RAIL.x1, (railLen - 0.6) / (railH - 0.4))),
+        color: 0xbbbbbb,
+      }),
+    ),
+  );
+  strip.position.set(plinth.position.x, plinth.position.y, RAIL.z + railD / 2 + 0.02);
+  group.add(strip);
+
+  const screenFor: Record<string, () => THREE.Texture[]> = {
+    ridobiko: () => [S.kycScreen()],
+    kartavya: () => [S.assetsScreen(), S.payrollScreen(), S.chatScreen()],
+    copious: () => [S.scoringScreen()],
+    creditouch: () => [S.dashboardScreen()],
+  };
+  const puckGeo = keep(new THREE.CylinderGeometry(4.6, 4.8, 0.3, 48));
+  const haloGeo = keep(new THREE.RingGeometry(5, 5.3, 64));
+  const devices = DEVICES.map((d) => {
     const g = new THREE.Group();
-    g.position.set(...n.pos);
-    const box = new THREE.Mesh(keep(new RoundedBoxGeometry(9, 2.4, 5, 2, 0.14)), metal);
-    box.castShadow = true;
-    const pt = T.nodePlate(info);
-    keep(pt.color);
-    keep(pt.emissive);
-    const plate = keep(new THREE.MeshStandardMaterial({ map: pt.color, emissiveMap: pt.emissive, emissive: 0xffffff, emissiveIntensity: 0.6, metalness: 0.5, roughness: 0.5 }));
-    const face = new THREE.Mesh(keep(new THREE.PlaneGeometry(8.8, 2.4)), plate);
-    face.position.z = 2.51;
-    const ring = keep(new THREE.MeshBasicMaterial({ color: 0x7fe6ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    const halo = new THREE.Mesh(keep(new THREE.RingGeometry(3.4, 3.7, 64)), ring);
+    const base = new THREE.Vector3(...d.pos);
+    g.position.copy(base);
+    const maps = screenFor[d.id]().map((t) => keep(t));
+    const screens: THREE.MeshBasicMaterial[] = [];
+    const addHandheld = (w: number, h: number, r: number, map: THREE.Texture, at: THREE.Vector3, ry: number) => {
+      const hh = handheld(w, h, 0.7, r, map, titanium, hi, keep);
+      hh.group.position.copy(at);
+      hh.group.rotation.set(-0.1, ry, 0);
+      hh.group.traverse((o) => ((o as THREE.Mesh).isMesh && ((o.castShadow = true), (o.userData.pick = { kind: 'device', id: d.id, index: 0 }), pickables.push(o))));
+      screens.push(hh.screen);
+      g.add(hh.group);
+    };
+    if (d.kind === 'phone') addHandheld(PHONE_W, PHONE_H, 1.15, maps[0], new THREE.Vector3(), 0);
+    if (d.kind === 'phones') {
+      const s = 0.92;
+      [[-5.4, -1.4, 0.34], [0, 0.4, 0], [5.4, -1.4, -0.34]].forEach(([x, z, ry], i) =>
+        addHandheld(PHONE_W * s, PHONE_H * s, 1.05, maps[i], new THREE.Vector3(x, -(PHONE_H * (1 - s)) / 2, z), ry),
+      );
+    }
+    if (d.kind === 'tablet') addHandheld(15, 10.4, 0.9, maps[0], new THREE.Vector3(), 0);
+    if (d.kind === 'laptop') {
+      const lw = 16, ld = 10.6, lh = 10.2;
+      const deck = new THREE.Mesh(keep(new RoundedBoxGeometry(lw, 0.55, ld, 2, 0.2)), titanium);
+      deck.position.set(0, 0.6, 0);
+      const keys = new THREE.Mesh(keep(new THREE.PlaneGeometry(lw - 2.4, ld * 0.42)), keep(new THREE.MeshStandardMaterial({ color: 0x0b0d10, roughness: 0.8 })));
+      keys.rotation.x = -Math.PI / 2;
+      keys.position.set(0, 0.89, -0.9);
+      const pad = new THREE.Mesh(keep(new THREE.PlaneGeometry(5.2, 3)), keep(new THREE.MeshStandardMaterial({ color: 0x2a2e34, metalness: 0.7, roughness: 0.3 })));
+      pad.rotation.x = -Math.PI / 2;
+      pad.position.set(0, 0.885, 3);
+      const hinge = new THREE.Group();
+      hinge.position.set(0, 0.9, -ld / 2 + 0.1);
+      hinge.rotation.x = -0.22;
+      const lid = new THREE.Mesh(keep(new RoundedBoxGeometry(lw, lh, 0.36, 2, 0.16)), titanium);
+      lid.position.set(0, lh / 2, -0.18);
+      const scr = keep(new THREE.MeshBasicMaterial({ map: maps[0], color: 0x9a9a9a }));
+      const face = new THREE.Mesh(keep(new THREE.PlaneGeometry(lw - 0.8, lh - 0.9)), scr);
+      face.position.set(0, lh / 2 + 0.15, 0.005);
+      hinge.add(lid, face);
+      g.add(deck, keys, pad, hinge);
+      screens.push(scr);
+      for (const m of [deck, lid, face, keys, pad]) {
+        m.castShadow = true;
+        m.userData.pick = { kind: 'device', id: d.id, index: 0 };
+        pickables.push(m);
+      }
+    }
+    // the puck it stands on, and a halo that lights when it is in focus
+    const puck = new THREE.Mesh(puckGeo, metal);
+    puck.position.set(d.pos[0], RAIL_TOP + 0.15, RAIL.z);
+    group.add(puck);
+    const haloMat = keep(new THREE.MeshBasicMaterial({ color: 0x7fe6ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    const halo = new THREE.Mesh(haloGeo, haloMat);
     halo.rotation.x = -Math.PI / 2;
-    halo.position.y = -1.6;
-    g.add(box, face, halo);
+    halo.position.set(d.pos[0], RAIL_TOP + 0.32, RAIL.z);
+    group.add(halo);
     group.add(g);
-    return { id: n.id, group: g, ring, plate };
+    return { id: d.id, group: g, base, screens, halo: haloMat };
   });
 
   // ── the data centre ──
@@ -231,7 +306,7 @@ export function buildWorld(c: T.WorldContent, hi: boolean): World {
   let k = 0;
   for (let r = 0; r < rows; r++)
     for (let j = 0; j < perRow; j++) {
-      const p = new THREE.Vector3(136 + j * 9.5, -1, -26 - r * 18);
+      const p = new THREE.Vector3(160 + j * 9.5, -1, -30 - r * 18);
       backBodies.setMatrixAt(k, new THREE.Matrix4().makeTranslation(p.x, p.y, p.z));
       backDoors.setMatrixAt(k, new THREE.Matrix4().makeTranslation(p.x, p.y, p.z + RACK_D / 2 + 0.01));
       k++;
@@ -267,12 +342,13 @@ export function buildWorld(c: T.WorldContent, hi: boolean): World {
     phone,
     screen,
     screens: { home, response },
+    homeCanvas: homeT.canvas,
     tapRing,
     curve,
     wire,
     servers,
     channelBeams,
-    nodes,
+    devices,
     racks,
     layers,
     pickables,
@@ -286,6 +362,31 @@ export function buildWorld(c: T.WorldContent, hi: boolean): World {
 
 function rackDoor(seed: number) {
   return T.rackDoor(seed);
+}
+
+/** A phone or tablet: a rounded titanium slab with a screen and glass on the front. */
+function handheld(
+  w: number,
+  h: number,
+  d: number,
+  r: number,
+  map: THREE.Texture,
+  titanium: THREE.Material,
+  hi: boolean,
+  keep: <X extends { dispose: () => void }>(x: X) => X,
+) {
+  const g = new THREE.Group();
+  const geo = keep(
+    new THREE.ExtrudeGeometry(roundedRect(w, h, r), { depth: d - 0.2, bevelEnabled: true, bevelSize: 0.1, bevelThickness: 0.1, bevelSegments: hi ? 4 : 2, curveSegments: hi ? 16 : 8 }),
+  );
+  geo.translate(0, 0, -(d - 0.2) / 2);
+  const body = new THREE.Mesh(geo, titanium);
+  const sGeo = keep(shapeGeo(roundedRect(w - 0.3, h - 0.3, Math.max(0.1, r - 0.15)), w - 0.3, h - 0.3));
+  const screen = keep(new THREE.MeshBasicMaterial({ map, color: 0x9a9a9a }));
+  const s = new THREE.Mesh(sGeo, screen);
+  s.position.z = d / 2 + 0.005;
+  g.add(body, s);
+  return { group: g, screen };
 }
 
 function roundedRect(w: number, h: number, r: number) {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { chapterPosition } from './useChapterScroll';
-import { CHAPTER_POINT, chapters, NODES, PATH, RACK_SLUGS } from '@/experience/request/world';
+import { CHAPTER_POINT, chapters, DEVICES, PATH, RACK_SLUGS } from '@/experience/request/world';
 import { experience, flagshipProjects, skillGroups } from '@/content';
 
 describe('chapterPosition', () => {
@@ -36,7 +36,7 @@ describe('the world', () => {
   });
 
   it('only stops at teams that exist', () => {
-    for (const n of NODES) expect(experience.some((x) => x.id === n.id)).toBe(true);
+    for (const n of DEVICES) expect(experience.some((x) => x.id === n.id)).toBe(true);
   });
 
   it('has room in the stack for the skill groups', () => {

@@ -29,4 +29,6 @@ export const profile: Profile = {
   ],
   languages: ['English', 'Hindi', 'Punjabi (basic)'],
   interests: ['Fintech', 'SaaS', 'Cybersecurity', 'Generative AI', 'Sports tech'],
+  // A placeholder until a real portrait replaces public/images/portrait-sample.jpg.
+  photo: '/images/portrait-sample.jpg',
 };

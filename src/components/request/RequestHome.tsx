@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Engine, Hover } from '@/experience/request/engine';
 import type { Pickable } from '@/experience/request/build';
-import { anchors, chapters, NODES, RACK_SLUGS, type Vec3 } from '@/experience/request/world';
+import { anchors, chapters, DEVICES, RACK_SLUGS, type Vec3 } from '@/experience/request/world';
 import {
   awards,
   education,
@@ -28,6 +28,7 @@ import s from './RequestHome.module.css';
 interface Leader {
   key: string;
   to: Vec3;
+  dim?: boolean;
 }
 
 const rackOf = (slug: string) => RACK_SLUGS.indexOf(slug);
@@ -42,7 +43,7 @@ export function RequestHome({ standalone = false }: { standalone?: boolean }) {
   const [motion, setMotion] = useState(true);
   const [menu, setMenu] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
-  const [hover, setHover] = useState<{ project?: string; skill?: number; node?: string }>({});
+  const [hover, setHover] = useState<{ project?: string; skill?: number; device?: string }>({});
   const [pointed, setPointed] = useState<Pickable | null>(null);
   const [wide, setWide] = useState(true);
 
@@ -73,11 +74,9 @@ export function RequestHome({ standalone = false }: { standalone?: boolean }) {
   // ── page-level behaviour this page needs and no other page wants ──
   useEffect(() => {
     const html = document.documentElement;
-    html.classList.add(s.snap);
     const prevPad = html.style.scrollPaddingTop;
     html.style.scrollPaddingTop = '0px';
     return () => {
-      html.classList.remove(s.snap);
       html.style.scrollPaddingTop = prevPad;
     };
   }, []);
@@ -95,7 +94,6 @@ export function RequestHome({ standalone = false }: { standalone?: boolean }) {
   }, []);
 
   // ── the readouts, leaders and labels are written straight to the DOM every frame ──
-  const readRefs = useRef<Record<string, HTMLElement | null>>({});
   const leaderRefs = useRef<(SVGGElement | null)[]>([]);
   const tipRef = useRef<HTMLDivElement>(null);
   const leadersRef = useRef<Leader[]>([]);
@@ -109,8 +107,6 @@ export function RequestHome({ standalone = false }: { standalone?: boolean }) {
     if (!e) return;
     // leaders only once the camera has arrived, so nothing moves while you read
     const settle = Math.max(0, 1 - Math.abs(p - Math.round(p)) * 5);
-    const st = readRefs.current.status;
-    if (st) st.textContent = settle > 0.95 ? (Math.round(p) >= 6 ? '200 OK' : 'Arrived') : 'In transit';
     const list = leadersRef.current;
     leaderRefs.current.forEach((g, i) => {
       if (!g) return;
@@ -123,10 +119,21 @@ export function RequestHome({ standalone = false }: { standalone?: boolean }) {
       const a = el.getBoundingClientRect();
       const b = e.project(L.to);
       const vis = b.visible && a.bottom > 0 && a.top < window.innerHeight;
-      const sx = a.right + 14, sy = a.top + Math.min(a.height / 2, 18);
-      const kx = sx + 28;
-      g.style.opacity = vis ? String(settle) : '0';
-      g.children[0].setAttribute('d', `M${sx},${sy} H${kx} L${b.x},${b.y}`);
+      // leave the text from the side that faces the object
+      const from = el.dataset.leadFrom ?? (a.left + a.width / 2 > b.x ? 'left' : 'right');
+      let sx: number, sy: number, d: string;
+      if (from === 'top') {
+        sx = a.left + Math.min(a.width / 2, 40);
+        sy = a.top - 12;
+        d = `M${sx},${sy} V${sy - 26} L${b.x},${b.y}`;
+      } else {
+        const dir = from === 'left' ? -1 : 1;
+        sx = (dir < 0 ? a.left : a.right) + dir * 14;
+        sy = a.top + Math.min(a.height / 2, 18);
+        d = `M${sx},${sy} H${sx + dir * 28} L${b.x},${b.y}`;
+      }
+      g.style.opacity = vis ? String(settle * (L.dim ? 0.45 : 1)) : '0';
+      g.children[0].setAttribute('d', d);
       g.children[1].setAttribute('cx', String(b.x));
       g.children[1].setAttribute('cy', String(b.y));
       g.children[2].setAttribute('cx', String(sx));
@@ -154,7 +161,8 @@ export function RequestHome({ standalone = false }: { standalone?: boolean }) {
           if (disposed) return;
           engine = createEngine(canvas, {
             motion: document.documentElement.dataset.motion !== 'off',
-            content: worldContent(),
+            // the standalone preview is served from a sub-path, so its assets are relative
+            content: worldContent(standalone ? profile.photo?.replace(/^\//, '') : profile.photo),
             onFrame,
             onReady: () => setGl('ready'),
           });
@@ -171,14 +179,14 @@ export function RequestHome({ standalone = false }: { standalone?: boolean }) {
       engine?.dispose();
       engineRef.current = null;
     };
-  }, [onFrame]);
+  }, [onFrame, standalone]);
 
   // ── what the world should emphasise ──
   useEffect(() => {
     const h: Hover = {
       project: hover.project ?? (pointed?.kind === 'project' ? pointed.id : null),
       skill: hover.skill ?? (pointed?.kind === 'skill' ? pointed.index : null),
-      node: hover.node ?? null,
+      device: hover.device ?? (pointed?.kind === 'device' ? pointed.id : null),
     };
     engineRef.current?.setHover(h);
   }, [hover, pointed, gl]);
@@ -193,8 +201,10 @@ export function RequestHome({ standalone = false }: { standalone?: boolean }) {
     const id = chapters[active].id;
     if (id === 'startup') {
       L.push({ key: 'creditouch', to: anchors.server('creditouch') }, { key: 'gstverify', to: anchors.server('gstverify') });
-    } else if (id === 'experience' && hover.node) {
-      L.push({ key: `xp-${hover.node}`, to: anchors.node(hover.node) });
+    } else if (id === 'experience') {
+      // every job is tied to the thing it shipped; the one you point at is brightest
+      const on = hover.device ?? (pointed?.kind === 'device' ? pointed.id : undefined);
+      for (const d of DEVICES) L.push({ key: `xp-${d.id}`, to: anchors.device(d.id), dim: !!on && on !== d.id });
     } else if (id === 'projects' && hover.project && rackOf(hover.project) >= 0) {
       L.push({ key: `pj-${hover.project}`, to: anchors.rack(hover.project) });
     } else if (id === 'skills' && hover.skill !== undefined) {
@@ -203,7 +213,7 @@ export function RequestHome({ standalone = false }: { standalone?: boolean }) {
       L.push({ key: 'resp', to: anchors.response() });
     }
     leadersRef.current = L;
-  }, [active, hover]);
+  }, [active, hover, pointed]);
 
   // ── pointing at things in the world ──
   useEffect(() => {
@@ -220,6 +230,8 @@ export function RequestHome({ standalone = false }: { standalone?: boolean }) {
         const text =
           hit?.kind === 'project'
             ? `${projectBySlug(hit.id)?.name ?? hit.id} — click to open`
+            : hit?.kind === 'device'
+              ? `${experience.find((x) => x.id === hit.id)?.org ?? ''} — what I shipped there`
             : hit?.kind === 'skill'
               ? `${skillGroups[hit.index]?.label ?? ''}: ${skillGroups[hit.index]?.skills.map((k) => k.name).join(', ') ?? ''}`
               : '';
@@ -265,7 +277,9 @@ export function RequestHome({ standalone = false }: { standalone?: boolean }) {
     scrollTo(i, motion);
   };
 
-  const stops = useMemo(() => new Set(NODES.map((n) => n.id)), []);
+  const jobs = useMemo(() => DEVICES.map((d) => experience.find((x) => x.id === d.id)).filter((x) => x !== undefined), []);
+  const campus = experience.filter((x) => x.kind === 'campus');
+  const half = Math.ceil(skillGroups.length / 2);
   const openProject = open ? projectBySlug(open) : undefined;
   const year = new Date().getFullYear();
 
@@ -277,7 +291,7 @@ export function RequestHome({ standalone = false }: { standalone?: boolean }) {
 
       {/* leaders and labels */}
       <svg className={s.leaders} aria-hidden="true">
-        {[0, 1].map((i) => (
+        {[0, 1, 2, 3].map((i) => (
           <g key={i} ref={(el) => void (leaderRefs.current[i] = el)} style={{ opacity: 0 }}>
             <path />
             <circle r="5" className={s.leadEnd} />
@@ -293,10 +307,18 @@ export function RequestHome({ standalone = false }: { standalone?: boolean }) {
           <span className={s.brandMark}>SD</span>
           <span className={s.brandName}>{profile.name}</span>
         </a>
-        <p className={s.status} aria-live="polite">
-          <span className={s.statusIdx}>{chapters[active].index}</span>
-          <span>{chapters[active].route}</span>
-        </p>
+        <nav className={s.ticks} aria-label="Chapters">
+          <ol>
+            {chapters.map((c, i) => (
+              <li key={c.id}>
+                <a href={`#${c.id}`} aria-current={active === i ? 'true' : undefined} onClick={(e) => (e.preventDefault(), go(i))}>
+                  <span className={s.tickNum}>{c.index}</span>
+                  <span className={s.tickName}>{c.title}</span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
         <div className={s.topRight}>
           <button type="button" className={s.hudBtn} onClick={toggleMotion} aria-pressed={!motion}>
             <span className={s.dot} data-on={motion ? '' : undefined} />
@@ -313,60 +335,28 @@ export function RequestHome({ standalone = false }: { standalone?: boolean }) {
         </div>
       </header>
 
-      <nav className={s.rail} aria-label="Chapters">
-        <ol>
-          {chapters.map((c, i) => (
-            <li key={c.id}>
-              <a
-                href={`#${c.id}`}
-                aria-current={active === i ? 'true' : undefined}
-                onClick={(e) => (e.preventDefault(), go(i))}
-                title={c.title}
-              >
-                <span className={s.railNum}>{c.index}</span>
-                <span className={s.railName}>{c.title}</span>
-              </a>
-            </li>
-          ))}
-        </ol>
-      </nav>
-
-      <dl className={s.readout} aria-hidden="true">
-        <div>
-          <dt>Request</dt>
-          <dd>{chapters[active].route}</dd>
-        </div>
-        <div>
-          <dt>Hop</dt>
-          <dd>
-            {chapters[active].index} / {chapters[chapters.length - 1].index}
-          </dd>
-        </div>
-        <div>
-          <dt>Where</dt>
-          <dd>{chapters[active].place}</dd>
-        </div>
-        <div>
-          <dt>Status</dt>
-          <dd ref={(el) => void (readRefs.current.status = el)}>Arrived</dd>
-        </div>
-      </dl>
-
       {/* ───────────── the chapters ───────────── */}
       <main id="main" className={s.main}>
-        {/* 00 */}
+        {/* 00 · the name parts around the phone */}
         <section id="hello" ref={register(0)} className={`${s.chapter} ${s.hero}`} aria-labelledby="h-hello">
-          <div className={s.panel} data-panel>
+          <div className={`${s.panel} ${s.heroL}`} data-panel>
             <p className={s.kicker} data-r>
               <span className={s.kIdx}>00</span> {profile.role}
             </p>
             <h1 id="h-hello" className={s.name} data-r>
-              {profile.name.split(' ')[0]}
-              <br />
-              {profile.name.split(' ').slice(1).join(' ')}
+              <span className={s.first}>{profile.name.split(' ')[0]}</span>
+              <span className={s.rest}> {profile.name.split(' ').slice(1).join(' ')}</span>
             </h1>
             <p className={s.lede} data-r>
               {profile.headline}
+            </p>
+            <p className={s.hint} data-r>
+              Scroll to send a request through everything I build, or jump anywhere from the Index.
+            </p>
+          </div>
+          <div className={`${s.panel} ${s.heroR}`} data-panel>
+            <p className={`${s.name} ${s.last}`} aria-hidden="true" data-r>
+              {profile.name.split(' ').slice(1).join(' ')}
             </p>
             <dl className={s.spec} data-r>
               <div>
@@ -392,14 +382,11 @@ export function RequestHome({ standalone = false }: { standalone?: boolean }) {
                 Get in touch
               </a>
             </div>
-            <p className={s.hint} data-r>
-              Scroll to send a request through everything I build, or jump anywhere from the Index.
-            </p>
           </div>
         </section>
 
-        {/* 01 */}
-        <section id="about" ref={register(1)} className={s.chapter} aria-labelledby="h-about">
+        {/* 01 · phone left, text right */}
+        <section id="about" ref={register(1)} className={`${s.chapter} ${s.right}`} aria-labelledby="h-about">
           <div className={s.panel} data-panel>
             <ChapterHead i={1} id="h-about" title="About" place="You tapped. The request leaves your phone, and this is who it is going to meet." />
             {profile.about.map((para, i) => (
@@ -407,9 +394,6 @@ export function RequestHome({ standalone = false }: { standalone?: boolean }) {
                 {para}
               </p>
             ))}
-            <h3 className={s.minor} data-r>
-              Characteristics
-            </h3>
             <dl className={s.metrics} data-r>
               {highlights.map((m) => (
                 <div key={m.label}>
@@ -424,56 +408,61 @@ export function RequestHome({ standalone = false }: { standalone?: boolean }) {
           </div>
         </section>
 
-        {/* 02 */}
-        <section id="startup" ref={register(2)} className={s.chapter} aria-labelledby="h-startup">
-          <div className={s.panel} data-panel>
+        {/* 02 · one product either side of the servers */}
+        <section id="startup" ref={register(2)} className={`${s.chapter} ${s.split}`} aria-labelledby="h-startup">
+          <div className={`${s.panel} ${s.splitL}`} data-panel>
             <ChapterHead i={2} id="h-startup" title="Startup & product" place="First stop: the servers I run. CrediTouch sends reminders on four channels; GSTVerify answers paid API calls." />
             <StartupEntry slug="creditouch" onOpen={setOpen} />
+          </div>
+          <div className={`${s.panel} ${s.splitR}`} data-panel>
             <StartupEntry slug="gstverify" onOpen={setOpen} />
           </div>
         </section>
 
-        {/* 03 */}
-        <section id="experience" ref={register(3)} className={s.chapter} aria-labelledby="h-experience">
-          <div className={s.panel} data-panel>
-            <ChapterHead i={3} id="h-experience" title="Experience" place="The route. Every team I have worked with is a stop on the way. Point at one to find it." />
+        {/* 03 · the devices above, one card under each */}
+        <section id="experience" ref={register(3)} className={`${s.chapter} ${s.band}`} aria-labelledby="h-experience">
+          <div className={`${s.panel} ${s.bandPanel}`} data-panel>
+            <ChapterHead
+              i={3}
+              id="h-experience"
+              title="Experience"
+              place="What I shipped at each job, standing on a timeline, oldest on the left. Each one wakes as the request passes."
+            />
             <ol className={s.xp}>
-              {experience.map((x) => {
-                const station = stops.has(x.id) ? x.id : undefined;
-                return (
-                  <li
-                    key={x.id}
-                    data-r
-                    data-lead={station ? `xp-${station}` : undefined}
-                    onPointerEnter={() => station && setHover({ node: station })}
-                    onPointerLeave={() => setHover({})}
-                    onFocus={() => station && setHover({ node: station })}
-                    onBlur={() => setHover({})}
-                    tabIndex={station ? 0 : undefined}
-                  >
-                    <p className={s.xpWhen}>
-                      {formatPeriod(x.period)} · {x.mode}
-                    </p>
-                    <h3 className={s.xpRole}>
-                      {x.role} <span>· {x.org}</span>
-                    </h3>
-                    <p className={s.xpSum}>{x.summary}</p>
-                    {x.highlights.length > 0 && (
-                      <ul className={s.xpHi}>
-                        {x.highlights.slice(0, 2).map((h) => (
-                          <li key={h}>{h}</li>
-                        ))}
-                      </ul>
-                    )}
-                  </li>
-                );
-              })}
+              {jobs.map((x) => (
+                <li
+                  key={x.id}
+                  data-r
+                  data-lead={`xp-${x.id}`}
+                  data-lead-from="top"
+                  data-on={hover.device === x.id || (pointed?.kind === 'device' && pointed.id === x.id) ? '' : undefined}
+                  onPointerEnter={() => setHover({ device: x.id })}
+                  onPointerLeave={() => setHover({})}
+                  onFocus={() => setHover({ device: x.id })}
+                  onBlur={() => setHover({})}
+                  tabIndex={0}
+                >
+                  <p className={s.xpWhen}>
+                    {formatPeriod(x.period)} · {x.mode}
+                  </p>
+                  <h3 className={s.xpRole}>
+                    {x.org} <span>{x.role}</span>
+                  </h3>
+                  <p className={s.xpSum}>{x.summary}</p>
+                  {x.highlights[0] && <p className={s.xpHi}>{x.highlights[0]}</p>}
+                </li>
+              ))}
             </ol>
+            {campus.length > 0 && (
+              <p className={s.note} data-r>
+                On campus: {campus.map((x) => `${x.role}, ${x.org} (${formatPeriod(x.period)})`).join(' · ')}
+              </p>
+            )}
           </div>
         </section>
 
-        {/* 04 */}
-        <section id="projects" ref={register(4)} className={s.chapter} aria-labelledby="h-projects">
+        {/* 04 · racks left, list right */}
+        <section id="projects" ref={register(4)} className={`${s.chapter} ${s.right}`} aria-labelledby="h-projects">
           <div className={s.panel} data-panel>
             <ChapterHead i={4} id="h-projects" title="Projects" place="The data centre. Every rack runs something I built. Point at one, or open it." />
             <ol className={s.pj}>
@@ -504,8 +493,8 @@ export function RequestHome({ standalone = false }: { standalone?: boolean }) {
             <ul className={s.also} data-r>
               {selectedProjects.map((p) => (
                 <li key={p.slug}>
-                  <button type="button" onClick={() => setOpen(p.slug)}>
-                    <strong>{p.name}</strong> {p.tagline}
+                  <button type="button" onClick={() => setOpen(p.slug)} title={p.tagline}>
+                    {p.name}
                   </button>
                 </li>
               ))}
@@ -520,36 +509,71 @@ export function RequestHome({ standalone = false }: { standalone?: boolean }) {
           </div>
         </section>
 
-        {/* 05 */}
-        <section id="skills" ref={register(5)} className={s.chapter} aria-labelledby="h-skills">
-          <div className={s.panel} data-panel>
+        {/* 05 · layers either side of the stack */}
+        <section id="skills" ref={register(5)} className={`${s.chapter} ${s.split}`} aria-labelledby="h-skills">
+          <div className={`${s.panel} ${s.splitL}`} data-panel>
             <ChapterHead i={5} id="h-skills" title="Technical skills" place="The stack every request runs on, one layer per discipline. Only what I can defend in an interview." />
             <div className={s.skills}>
-              {skillGroups.map((g, i) => (
-                <div
-                  key={g.id}
-                  className={s.skill}
-                  data-r
-                  data-lead={`sk-${i}`}
-                  tabIndex={0}
-                  onPointerEnter={() => setHover({ skill: i })}
-                  onPointerLeave={() => setHover({})}
-                  onFocus={() => setHover({ skill: i })}
-                  onBlur={() => setHover({})}
-                >
-                  <h3>
-                    <span>L{i}</span> {g.label}
-                  </h3>
-                  <ul>
-                    {g.skills.map((k) => (
-                      <li key={k.name} title={k.evidence ? `Used in ${k.evidence}` : undefined}>
-                        <i data-level={k.level} aria-label={skillLevelLabel[k.level]} />
-                        {k.name}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
+              {skillGroups.slice(0, half).map((g, j) => {
+                const i = j + 0;
+                return (
+                  <div
+                    key={g.id}
+                    className={s.skill}
+                    data-r
+                    data-lead={`sk-${i}`}
+                    tabIndex={0}
+                    onPointerEnter={() => setHover({ skill: i })}
+                    onPointerLeave={() => setHover({})}
+                    onFocus={() => setHover({ skill: i })}
+                    onBlur={() => setHover({})}
+                  >
+                    <h3>
+                      <span>L{i}</span> {g.label}
+                    </h3>
+                    <ul>
+                      {g.skills.map((k) => (
+                        <li key={k.name} title={k.evidence ? `Used in ${k.evidence}` : undefined}>
+                          <i data-level={k.level} aria-label={skillLevelLabel[k.level]} />
+                          {k.name}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+          <div className={`${s.panel} ${s.splitR}`} data-panel>
+            <div className={s.skills}>
+              {skillGroups.slice(half).map((g, j) => {
+                const i = j + half;
+                return (
+                  <div
+                    key={g.id}
+                    className={s.skill}
+                    data-r
+                    data-lead={`sk-${i}`}
+                    tabIndex={0}
+                    onPointerEnter={() => setHover({ skill: i })}
+                    onPointerLeave={() => setHover({})}
+                    onFocus={() => setHover({ skill: i })}
+                    onBlur={() => setHover({})}
+                  >
+                    <h3>
+                      <span>L{i}</span> {g.label}
+                    </h3>
+                    <ul>
+                      {g.skills.map((k) => (
+                        <li key={k.name} title={k.evidence ? `Used in ${k.evidence}` : undefined}>
+                          <i data-level={k.level} aria-label={skillLevelLabel[k.level]} />
+                          {k.name}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })}
             </div>
             <p className={s.legend} data-r>
               <i data-level="strong" /> Strong <i data-level="proficient" /> Proficient <i data-level="working" /> Working knowledge
@@ -557,7 +581,7 @@ export function RequestHome({ standalone = false }: { standalone?: boolean }) {
           </div>
         </section>
 
-        {/* 06 */}
+        {/* 06 · text left, the response right */}
         <section id="achievements" ref={register(6)} className={s.chapter} aria-labelledby="h-achievements">
           <div className={s.panel} data-panel>
             <ChapterHead i={6} id="h-achievements" title="Achievements" place="200 OK. What came back from the work." lead="resp" />
@@ -575,8 +599,8 @@ export function RequestHome({ standalone = false }: { standalone?: boolean }) {
           </div>
         </section>
 
-        {/* 07 */}
-        <section id="contact" ref={register(7)} className={`${s.chapter} ${s.contact}`} aria-labelledby="h-contact">
+        {/* 07 · phone left, text right */}
+        <section id="contact" ref={register(7)} className={`${s.chapter} ${s.contact} ${s.right}`} aria-labelledby="h-contact">
           <div className={s.panel} data-panel>
             <ChapterHead i={7} id="h-contact" title="Contact" place="The response is back on your phone. It is me." />
             <p className={s.big} data-r>

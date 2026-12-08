@@ -20,6 +20,11 @@ export interface Shot {
   dof: number;
   /** How high the camera arcs on the way *into* this shot. */
   arc?: number;
+  /**
+   * Where the subject sits on a wide screen, as a fraction of the screen
+   * (x: + moves it right, y: + moves it up), leaving room for that chapter's text.
+   */
+  frame?: readonly [number, number];
 }
 
 export interface Chapter {
@@ -49,14 +54,20 @@ export const SERVER_H = 3.4;
 export const SERVER_D = 13;
 /** Reminder channels fanning out from the CrediTouch server. */
 export const CHANNELS = ['Email', 'WhatsApp', 'SMS', 'Call'] as const;
-export const channelPos = (i: number): Vec3 => [64 + i * 1.2, 22 - i * 4.4, -38 + i * 2.5];
+export const channelPos = (i: number): Vec3 => [41 + i * 7.5, 23.5, -36];
 
-/** Network stops, oldest on the right as the request moves on. Keys are experience ids. */
-export const NODES: { id: string; pos: Vec3 }[] = [
-  { id: 'creditouch', pos: [76, 6, -26] },
-  { id: 'copious', pos: [92, 6, -26] },
-  { id: 'kartavya', pos: [108, 6, -26] },
-  { id: 'ridobiko', pos: [124, 6, -26] },
+/**
+ * Experience: what I built at each job, standing on a timeline in the order it
+ * happened. Keys are experience ids; screens are drawn in textures.ts.
+ */
+export type DeviceKind = 'phone' | 'phones' | 'tablet' | 'laptop';
+export const RAIL_TOP = -3;
+export const RAIL = { x0: 70, x1: 150, z: -26 };
+export const DEVICES: { id: string; kind: DeviceKind; pos: Vec3 }[] = [
+  { id: 'ridobiko', kind: 'phone', pos: [82, RAIL_TOP + 7.7, -26] },
+  { id: 'kartavya', kind: 'phones', pos: [100, RAIL_TOP + 7.7, -26] },
+  { id: 'copious', kind: 'tablet', pos: [119, RAIL_TOP + 5.6, -26] },
+  { id: 'creditouch', kind: 'laptop', pos: [138, RAIL_TOP, -26] },
 ];
 
 export const RACK_W = 7;
@@ -83,14 +94,14 @@ export const PATH: Vec3[] = [
   [22, 10, -10],
   [34, 13, -18],
   [48, 12.5, -20.6],
-  [58, 9, -22],
-  [66, 6, -26],
-  [76, 6, -26],
-  [92, 6, -26],
-  [108, 6, -26],
-  [124, 6, -26],
-  [136, 4, -14],
-  [146, 4, 0.5],
+  [58, 9, -20],
+  [66, 3, -19.5],
+  [76, -2.2, -21.2],
+  [100, -2.2, -21.2],
+  [119, -2.2, -21.2],
+  [138, -2.2, -21.2],
+  [149, 2, -12],
+  [152, 4, 1],
   [170, 4, 0.5],
   [194, 4, 2],
   [200, 4, 20],
@@ -106,17 +117,17 @@ export const PATH: Vec3[] = [
 ];
 
 /** Where the request is in each chapter, as an index into PATH. */
-export const CHAPTER_POINT = [0, 1, 5, 10, 14, 19, 22, 25];
+export const CHAPTER_POINT = [0, 1, 5, 9, 14, 19, 22, 25];
 
 export const chapters: Chapter[] = [
-  { id: 'hello', index: '00', title: 'Hello', route: 'GET /', place: 'Your phone', shot: { pos: [-3.5, 1.5, 34], target: [0.5, 0, 0], fov: 30, dof: 0.35 } },
-  { id: 'about', index: '01', title: 'About', route: 'GET /about', place: 'The tap', shot: { pos: [3.5, -3.5, 25], target: [-3.6, -1.2, 0], fov: 38, dof: 0.6, arc: 1 } },
-  { id: 'startup', index: '02', title: 'Startup & product', route: 'POST /startup', place: 'My servers', shot: { pos: [30, 22, 6], target: [52, 9, -30], fov: 36, dof: 0.45, arc: 10 } },
-  { id: 'experience', index: '03', title: 'Experience', route: 'GET /experience', place: 'The route', shot: { pos: [60, 10, -8], target: [104, 6, -27], fov: 40, dof: 0.55, arc: 6 } },
-  { id: 'projects', index: '04', title: 'Projects', route: 'GET /projects', place: 'The data centre', shot: { pos: [154, 14, 38], target: [166, 1, -8], fov: 38, dof: 0.35, arc: 12 } },
-  { id: 'skills', index: '05', title: 'Skills', route: 'GET /skills', place: 'The stack', shot: { pos: [96, 18, 84], target: [120, 0, 46], fov: 36, dof: 0.4, arc: 8 } },
-  { id: 'achievements', index: '06', title: 'Achievements', route: '200 OK', place: 'The response', shot: { pos: [64, 10, 50], target: [18, 0, 14], fov: 34, dof: 0.4, arc: 6 } },
-  { id: 'contact', index: '07', title: 'Contact', route: '200 OK · delivered', place: 'Back on your phone', shot: { pos: [7, 1.5, 37], target: [0.5, 0, 0], fov: 30, dof: 0.3, arc: 8 } },
+  { id: 'hello', index: '00', title: 'Hello', route: 'GET /', place: 'Your phone', shot: { pos: [-1.5, 1, 41], target: [0, 0.2, 0], fov: 30, dof: 0.3, frame: [0, 0] } },
+  { id: 'about', index: '01', title: 'About', route: 'GET /about', place: 'The tap', shot: { pos: [4, -1.5, 33], target: [0.5, -0.5, 0], fov: 34, dof: 0.55, arc: 1, frame: [-0.24, 0] } },
+  { id: 'startup', index: '02', title: 'Startup & product', route: 'POST /startup', place: 'My servers', shot: { pos: [48, 22, 34], target: [48, 11, -29], fov: 38, dof: 0.4, arc: 10, frame: [-0.01, -0.06] } },
+  { id: 'experience', index: '03', title: 'Experience', route: 'GET /experience', place: 'What I shipped, in order', shot: { pos: [110, 9, 42], target: [110, 1.5, -26], fov: 40, dof: 0.35, arc: 6, frame: [0, 0.17] } },
+  { id: 'projects', index: '04', title: 'Projects', route: 'GET /projects', place: 'The data centre', shot: { pos: [158, 18, 70], target: [171, 4, -6], fov: 36, dof: 0.35, arc: 12, frame: [-0.17, 0.02] } },
+  { id: 'skills', index: '05', title: 'Skills', route: 'GET /skills', place: 'The stack', shot: { pos: [118, 26, 146], target: [118, 1, 46], fov: 34, dof: 0.35, arc: 8, frame: [0, 0.02] } },
+  { id: 'achievements', index: '06', title: 'Achievements', route: '200 OK', place: 'The response', shot: { pos: [64, 10, 50], target: [18, 0, 14], fov: 34, dof: 0.4, arc: 6, frame: [0.2, 0] } },
+  { id: 'contact', index: '07', title: 'Contact', route: '200 OK · delivered', place: 'Back on your phone', shot: { pos: [6, 1.5, 38], target: [0.5, 0, 0], fov: 30, dof: 0.3, arc: 8, frame: [-0.22, 0] } },
 ];
 
 // ── anchors the page draws leader lines to ──
@@ -125,9 +136,11 @@ export const anchors = {
     const [x, y, z] = SERVERS[slug];
     return [x - SERVER_W * 0.2, y, z + SERVER_D / 2];
   },
-  node: (id: string): Vec3 => {
-    const n = NODES.find((x) => x.id === id);
-    return n ? [n.pos[0], n.pos[1] + 1.4, n.pos[2] + 2.6] : [0, 0, 0];
+  device: (id: string): Vec3 => {
+    const d = DEVICES.find((x) => x.id === id);
+    if (!d) return [0, 0, 0];
+    // the date mark on the front of the rail, under the device
+    return [d.pos[0], RAIL_TOP - 0.6, RAIL.z + 4.05];
   },
   rack: (slug: string): Vec3 => {
     const i = RACK_SLUGS.indexOf(slug);

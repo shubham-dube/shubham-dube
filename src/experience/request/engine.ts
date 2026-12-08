@@ -7,7 +7,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildWorld, type Pickable } from './build';
-import type { WorldContent } from './textures';
+import { drawHome, type WorldContent } from './textures';
 import { CHAPTER_POINT, chapters, PATH, RACK_D, SERVERS, type Shot, type Vec3 } from './world';
 
 /**
@@ -22,7 +22,7 @@ export type Layout = 'wide' | 'tall';
 export interface Hover {
   project?: string | null;
   skill?: number | null;
-  node?: string | null;
+  device?: string | null;
 }
 
 export interface EngineOptions {
@@ -54,6 +54,26 @@ const bell = (p: number, c: number, w = 0.8) => {
 };
 const v3 = (a: Vec3) => new THREE.Vector3(a[0], a[1], a[2]);
 const approach = (v: number, t: number, dt: number, k: number) => v + (t - v) * (1 - Math.exp(-dt * k));
+
+/**
+ * A critically damped spring towards a target (Game Programming Gems 4, 1.10).
+ * Unlike plain easing it carries velocity, so a new target mid-flight bends the
+ * camera's path instead of jerking it.
+ */
+function smoothDamp(cur: number, target: number, vel: { v: number }, smoothTime: number, dt: number) {
+  const omega = 2 / smoothTime;
+  const x = omega * dt;
+  const e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+  const change = cur - target;
+  const temp = (vel.v + omega * change) * dt;
+  vel.v = (vel.v - omega * temp) * e;
+  let out = target + (change + temp) * e;
+  if ((target - cur > 0) === (out > target)) {
+    out = target;
+    vel.v = 0;
+  }
+  return out;
+}
 
 export function detectQuality(): Quality {
   if (typeof window === 'undefined') return 'medium';
@@ -114,6 +134,18 @@ export function createEngine(canvas: HTMLCanvasElement, opts: EngineOptions): En
   // ── world ──
   const world = buildWorld(opts.content, hi);
   scene.add(world.group);
+  let disposed = false;
+  if (opts.content.photo) {
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => {
+      if (disposed) return;
+      drawHome(world.homeCanvas, opts.content, img);
+      world.screens.home.needsUpdate = true;
+      dirty = true;
+    };
+    img.src = opts.content.photo;
+  }
   const tPoint = CHAPTER_POINT.map((k) => k / PATH.length);
 
   // the request itself: a bright bead with a light and a trail
@@ -161,6 +193,7 @@ export function createEngine(canvas: HTMLCanvasElement, opts: EngineOptions): En
   // ── state ──
   let pTarget = 0;
   let p = 0;
+  const pVel = { v: 0 };
   let layout: Layout = 'wide';
   let hover: Hover = {};
   let focusSlug: string | null = null;
@@ -174,7 +207,9 @@ export function createEngine(canvas: HTMLCanvasElement, opts: EngineOptions): En
   let settle = 0;
   const rackPull = world.racks.map(() => 0);
   const layerPull = world.layers.map(() => 0);
-  const nodeLevel = world.nodes.map(() => 0);
+  const deviceLevel = world.devices.map(() => 0);
+  const deviceLift = world.devices.map(() => 0);
+  const frameOff = new THREE.Vector2();
 
   const tmpPos = new THREE.Vector3();
   const tmpTgt = new THREE.Vector3();
@@ -210,6 +245,8 @@ export function createEngine(canvas: HTMLCanvasElement, opts: EngineOptions): En
     tmpPos.copy(v3(A.pos)).lerp(tmpA.copy(v3(B.pos)), t);
     tmpPos.y += Math.sin(Math.PI * t) * (B.arc ?? 0);
     tmpTgt.copy(v3(A.target)).lerp(tmpB.copy(v3(B.target)), t);
+    const fa = A.frame ?? [0, 0], fb = B.frame ?? [0, 0];
+    frameOff.set(fa[0] + (fb[0] - fa[0]) * t, fa[1] + (fb[1] - fa[1]) * t);
     return { fov: A.fov + (B.fov - A.fov) * t, dof: A.dof + (B.dof - A.dof) * t };
   }
 
@@ -242,8 +279,12 @@ export function createEngine(canvas: HTMLCanvasElement, opts: EngineOptions): En
     if (motion) time += dt;
 
     const prevP = p, prevF = focusBlend;
-    p = approach(p, pTarget, dt, motion ? 4 : 40);
-    if (Math.abs(pTarget - p) < 1e-4) p = pTarget;
+    if (motion) p = smoothDamp(p, pTarget, pVel, 0.42, dt);
+    else p = pTarget;
+    if (Math.abs(pTarget - p) < 1e-4 && Math.abs(pVel.v) < 1e-3) {
+      p = pTarget;
+      pVel.v = 0;
+    }
     const fT = focusSlug && lastFocus ? 1 : 0;
     focusBlend = approach(focusBlend, fT, dt, motion ? 3.2 : 40);
     if (Math.abs(fT - focusBlend) < 1e-3) focusBlend = fT;
@@ -295,14 +336,20 @@ export function createEngine(canvas: HTMLCanvasElement, opts: EngineOptions): En
       b.dot.visible = wServers > 0.05;
     });
 
-    // ── network stops ──
-    const wRoute = bell(p, 3);
-    world.nodes.forEach((n, i) => {
-      const t = (hover.node === n.id ? 1 : 0.3) * wRoute;
-      nodeLevel[i] = approach(nodeLevel[i], t, dt, 8);
-      n.ring.opacity = nodeLevel[i];
-      n.plate.emissiveIntensity = 0.5 + nodeLevel[i] * 1.5;
-      if (Math.abs(nodeLevel[i] - t) > 1e-3) changing = true;
+    // ── experience: each device wakes as the request passes ──
+    const wRoute = bell(p, 3, 1);
+    world.devices.forEach((d, i) => {
+      const hot = hover.device === d.id ? 1 : 0;
+      const near = 1 - clamp01(Math.abs(bp.x - d.base.x) / 9) * 1;
+      const t = Math.max(hot, 0.45 * wRoute + 0.55 * wRoute * near * shown);
+      deviceLevel[i] = approach(deviceLevel[i], t, dt, motion ? 6 : 40);
+      deviceLift[i] = approach(deviceLift[i], hot, dt, motion ? 7 : 40);
+      if (Math.abs(deviceLevel[i] - t) > 1e-3 || Math.abs(deviceLift[i] - hot) > 1e-3) changing = true;
+      const b = 0.42 + 0.58 * deviceLevel[i];
+      for (const m of d.screens) m.color.setScalar(b);
+      d.halo.opacity = 0.15 * wRoute + 0.75 * deviceLift[i];
+      d.group.position.y = d.base.y + ease(deviceLift[i]) * 1.4 + (motion ? Math.sin(time * 0.7 + i) * 0.08 : 0);
+      d.group.rotation.y = (motion ? Math.sin(time * 0.4 + i * 1.3) * 0.03 : 0) - pointerS.x * 0.06 * wRoute;
     });
 
     // ── racks: the one you point at slides out ──
@@ -366,7 +413,8 @@ export function createEngine(canvas: HTMLCanvasElement, opts: EngineOptions): En
     const aspect = w / h;
     const widen = aspect < 1 ? Math.min(2.1, 0.92 / aspect) : 1;
     camera.fov = (2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(fov) / 2) * Math.max(1, widen)) * 180) / Math.PI;
-    if (layout === 'wide') camera.setViewOffset(w, h, -w * 0.19, 0, w, h);
+    // where the subject sits on screen, leaving room for that chapter's text
+    if (layout === 'wide') camera.setViewOffset(w, h, -frameOff.x * w, frameOff.y * h, w, h);
     else camera.setViewOffset(w, h, 0, h * 0.2, w, h);
     camera.updateProjectionMatrix();
 
@@ -432,7 +480,10 @@ export function createEngine(canvas: HTMLCanvasElement, opts: EngineOptions): En
   return {
     setProgress(v) {
       pTarget = Math.max(0, Math.min(chapters.length - 1, v));
-      if (!motion) p = pTarget;
+      if (!motion) {
+        p = pTarget;
+        pVel.v = 0;
+      }
       dirty = true;
     },
     setHover(hv) {
@@ -469,6 +520,7 @@ export function createEngine(canvas: HTMLCanvasElement, opts: EngineOptions): En
       return (hit?.object.userData.pick as Pickable | undefined) ?? null;
     },
     dispose() {
+      disposed = true;
       cancelAnimationFrame(raf);
       ro.disconnect();
       document.removeEventListener('visibilitychange', onVis);

@@ -6,7 +6,7 @@
  *   node scripts/preview/build.mjs [outdir]
  */
 import { build } from 'esbuild';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -60,4 +60,6 @@ const html = `<!DOCTYPE html>
 </html>
 `;
 await writeFile(path.join(out, 'index.html'), html);
+// images the page loads at run time, such as the portrait on the phone
+await cp(path.join(root, 'public', 'images'), path.join(out, 'images'), { recursive: true });
 console.log(`preview written to ${path.relative(root, out) || out}`);

@@ -154,4 +154,6 @@ export interface Profile {
   links: ExternalLink[];
   languages: string[];
   interests: string[];
+  /** Portrait, as a public/ path. Square works best. */
+  photo?: string;
 }

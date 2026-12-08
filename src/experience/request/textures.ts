@@ -9,9 +9,17 @@ import * as THREE from 'three';
 export interface WorldContent {
   name: string;
   role: string;
+  location: string;
   availability: string;
   email: string;
   links: string[];
+  /** Portrait URL; drawn on the phone once it loads. */
+  photo?: string;
+  /** Headline numbers for the phone's profile screen. */
+  stats: { value: string; label: string }[];
+  /** What I am doing right now, as short chips. */
+  now: string[];
+  tags: string[];
   /** Cards on the phone's home screen. */
   cards: { name: string; status: string }[];
   servers: { creditouch: string; gstverify: string };
@@ -69,68 +77,114 @@ function statusBar(x: CanvasRenderingContext2D, W: number, u: number) {
   x.fillRect(W - u * 13.8, u * 5.6, u * 5, u * 1.8);
 }
 
-/** The phone's home screen: a small app about me, with the button the reader "taps". */
+export const SCREEN_W = 720;
+export const SCREEN_H = Math.round((720 * 15.2) / 7.4);
+
+/** The phone's home screen: a profile of me, with the button the reader "taps". */
 export function phoneHome(c: WorldContent) {
-  const W = 720, H = Math.round((720 * 15.2) / 7.4);
-  const [cv, x] = canvas(W, H);
+  const [cv] = canvas(SCREEN_W, SCREEN_H);
+  drawHome(cv, c, null);
+  return { texture: tex(cv), canvas: cv };
+}
+
+export function drawHome(cv: HTMLCanvasElement, c: WorldContent, photo: HTMLImageElement | null) {
+  const x = cv.getContext('2d')!;
+  const W = cv.width, H = cv.height;
   const u = W / 100;
   const g = x.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, '#0b1016');
   g.addColorStop(1, '#06080b');
   x.fillStyle = g;
   x.fillRect(0, 0, W, H);
+  // cover with the portrait
+  const top = u * 13, ch = u * 64;
+  x.save();
+  rr(x, u * 4, top, u * 92, ch, u * 5);
+  x.clip();
+  const cg = x.createLinearGradient(0, top, 0, top + ch);
+  cg.addColorStop(0, '#1d4f63');
+  cg.addColorStop(1, '#141b26');
+  x.fillStyle = cg;
+  x.fillRect(0, top, W, ch);
+  if (photo) {
+    const s = Math.max((u * 92) / photo.width, ch / photo.height);
+    const pw = photo.width * s, ph = photo.height * s;
+    x.drawImage(photo, u * 50 - pw / 2, top + ch / 2 - ph / 2, pw, ph);
+  }
+  const fade = x.createLinearGradient(0, top + ch * 0.45, 0, top + ch);
+  fade.addColorStop(0, 'rgba(6,8,11,0)');
+  fade.addColorStop(1, 'rgba(6,8,11,.92)');
+  x.fillStyle = fade;
+  x.fillRect(0, top, W, ch);
+  x.restore();
   statusBar(x, W, u);
   x.textBaseline = 'alphabetic';
-  // avatar
-  x.fillStyle = '#121a22';
-  x.beginPath();
-  x.arc(u * 15, u * 26, u * 7, 0, Math.PI * 2);
-  x.fill();
-  x.strokeStyle = CYAN;
-  x.lineWidth = u * 0.5;
-  x.stroke();
-  x.fillStyle = CYAN;
-  x.font = `600 ${u * 5.2}px ${SANS}`;
-  x.textAlign = 'center';
-  x.fillText('SD', u * 15, u * 27.9);
-  x.textAlign = 'left';
-  x.fillStyle = '#f2f4f7';
-  x.font = `400 ${u * 11}px ${SERIF}`;
-  x.fillText(c.name, u * 7, u * 50);
-  x.fillStyle = '#9aa3af';
-  x.font = `500 ${u * 3.6}px ${SANS}`;
-  x.fillText(c.role, u * 7.4, u * 57);
-  // availability chip
-  x.fillStyle = 'rgba(110,231,168,.12)';
-  rr(x, u * 7, u * 62, u * 60, u * 7, u * 3.5);
+  // availability chip on the photo
+  x.fillStyle = 'rgba(6,10,12,.7)';
+  rr(x, u * 8, top + u * 4, u * 50, u * 7, u * 3.5);
   x.fill();
   x.fillStyle = '#6ee7a8';
   x.beginPath();
-  x.arc(u * 11, u * 65.5, u * 1.1, 0, Math.PI * 2);
+  x.arc(u * 12, top + u * 7.5, u * 1.1, 0, Math.PI * 2);
   x.fill();
-  x.font = `500 ${u * 3}px ${SANS}`;
-  x.fillText(fit(x, c.availability, u * 50), u * 14, u * 66.6);
-  // cards
-  x.font = `500 ${u * 2.8}px ${MONO}`;
-  x.fillStyle = '#6b7380';
-  x.fillText('WHAT I RUN', u * 7, u * 82);
-  c.cards.forEach((card, i) => {
-    const y = u * 86 + i * u * 17;
-    x.fillStyle = '#0f151c';
-    rr(x, u * 7, y, u * 86, u * 14, u * 3);
-    x.fill();
-    x.strokeStyle = 'rgba(220,230,240,.08)';
-    x.lineWidth = u * 0.3;
-    x.stroke();
-    x.fillStyle = '#eef1f4';
-    x.font = `600 ${u * 4.4}px ${SANS}`;
-    x.fillText(card.name, u * 11, y + u * 8.6);
-    x.fillStyle = CYAN;
-    x.font = `500 ${u * 2.8}px ${MONO}`;
-    x.textAlign = 'right';
-    x.fillText(card.status.toUpperCase(), u * 89, y + u * 8.4);
-    x.textAlign = 'left';
+  x.font = `500 ${u * 2.9}px ${SANS}`;
+  x.fillText(fit(x, c.availability, u * 42), u * 15, top + u * 8.5);
+  // name on the photo
+  x.fillStyle = '#f4f6f8';
+  x.font = `400 ${u * 11.5}px ${SERIF}`;
+  x.fillText(c.name, u * 8, top + ch - u * 12);
+  x.fillStyle = '#b8c1cc';
+  x.font = `500 ${u * 3.4}px ${SANS}`;
+  x.fillText(`${c.role} · ${c.location.split(' · ')[0]}`, u * 8.4, top + ch - u * 5);
+  // stats
+  let y = top + ch + u * 6;
+  c.stats.slice(0, 3).forEach((st, i) => {
+    const sx = u * 6 + i * u * 30;
+    x.fillStyle = '#f2f4f7';
+    x.font = `400 ${u * 7.4}px ${SERIF}`;
+    x.fillText(st.value, sx, y + u * 6);
+    x.fillStyle = '#8b94a1';
+    x.font = `500 ${u * 2.4}px ${SANS}`;
+    wrap(x, st.label, sx, y + u * 10.5, u * 26, u * 3);
   });
+  y += u * 21;
+  // now
+  x.font = `500 ${u * 2.6}px ${MONO}`;
+  x.fillStyle = '#6b7380';
+  x.fillText('NOW', u * 6, y);
+  y += u * 3;
+  c.now.forEach((n) => {
+    x.fillStyle = '#0f151c';
+    rr(x, u * 6, y, u * 88, u * 9, u * 2.5);
+    x.fill();
+    x.fillStyle = CYAN;
+    x.beginPath();
+    x.arc(u * 10, y + u * 4.5, u * 1, 0, Math.PI * 2);
+    x.fill();
+    x.fillStyle = '#e9edf2';
+    x.font = `500 ${u * 3.3}px ${SANS}`;
+    x.fillText(fit(x, n, u * 78), u * 13, y + u * 5.7);
+    y += u * 11;
+  });
+  // tags
+  y += u * 2;
+  let tx = u * 6;
+  x.font = `500 ${u * 2.8}px ${SANS}`;
+  for (const t of c.tags) {
+    const tw = x.measureText(t).width + u * 5;
+    if (tx + tw > u * 94) {
+      tx = u * 6;
+      y += u * 7.5;
+    }
+    if (y > SCREEN_H - u * 52) break;
+    x.strokeStyle = 'rgba(127,230,255,.35)';
+    x.lineWidth = u * 0.3;
+    rr(x, tx, y, tw, u * 6, u * 3);
+    x.stroke();
+    x.fillStyle = '#b8c1cc';
+    x.fillText(t, tx + u * 2.5, y + u * 4.1);
+    tx += tw + u * 2;
+  }
   // the button
   const by = H - u * 42;
   const bg = x.createLinearGradient(0, by, 0, by + u * 15);
@@ -147,16 +201,28 @@ export function phoneHome(c: WorldContent) {
   x.font = `500 ${u * 2.8}px ${MONO}`;
   x.fillText('GET /shubham', W / 2, by + u * 23);
   x.textAlign = 'left';
-  // home indicator
   x.fillStyle = '#e9edf2';
   rr(x, W / 2 - u * 17, H - u * 4, u * 34, u * 1.1, u * 0.6);
   x.fill();
-  return tex(cv);
+}
+
+function wrap(x: CanvasRenderingContext2D, text: string, X: number, Y: number, max: number, lh: number) {
+  const words = text.split(' ');
+  let line = '', yy = Y;
+  for (const w of words) {
+    const t = line ? `${line} ${w}` : w;
+    if (x.measureText(t).width > max && line) {
+      x.fillText(line, X, yy);
+      line = w;
+      yy += lh;
+    } else line = t;
+  }
+  if (line) x.fillText(line, X, yy);
 }
 
 /** The phone after the round trip: the response is me. */
 export function phoneResponse(c: WorldContent) {
-  const W = 720, H = Math.round((720 * 15.2) / 7.4);
+  const W = SCREEN_W, H = SCREEN_H;
   const [cv, x] = canvas(W, H);
   const u = W / 100;
   const g = x.createLinearGradient(0, 0, 0, H);
@@ -321,39 +387,6 @@ export function channelTile(name: string) {
   x.textAlign = 'center';
   x.fillText(name, cx, S - 38);
   return tex(cv);
-}
-
-/** Face plate of a network stop: the team, the role, the years. */
-export function nodePlate(n: { org: string; role: string; years: string }) {
-  const W = 1024, H = 280;
-  const [cv, x] = canvas(W, H);
-  const [ev, e] = canvas(W, H);
-  x.fillStyle = '#16191e';
-  x.fillRect(0, 0, W, H);
-  e.fillStyle = '#000';
-  e.fillRect(0, 0, W, H);
-  x.fillStyle = '#eef1f4';
-  x.font = `600 74px ${SANS}`;
-  x.fillText(fit(x, n.org, W - 120), 48, 112);
-  x.fillStyle = '#9aa3af';
-  x.font = `500 40px ${SANS}`;
-  x.fillText(fit(x, n.role, W - 120), 50, 172);
-  x.fillStyle = CYAN;
-  x.font = `500 34px ${MONO}`;
-  x.fillText(n.years, 50, 236);
-  // port row
-  for (let i = 0; i < 8; i++) {
-    x.fillStyle = '#0b0d10';
-    x.fillRect(W - 420 + i * 46, 206, 36, 30);
-    e.fillStyle = i % 3 === 0 ? '#ffb347' : '#3dffa0';
-    e.fillRect(W - 420 + i * 46 + 4, 196, 8, 5);
-  }
-  // light strip along the top
-  e.fillStyle = CYAN;
-  e.fillRect(0, 0, W, 8);
-  x.fillStyle = CYAN;
-  x.fillRect(0, 0, W, 8);
-  return { color: tex(cv), emissive: tex(ev) };
 }
 
 /** A rack door: rows of servers behind perforated metal, with their lights. */
